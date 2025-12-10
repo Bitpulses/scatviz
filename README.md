@@ -46,9 +46,7 @@ pip install -e .
 
 The plotting module provides various visualization functions:
 
--`umap()`: Create UMAP embeddings
-
--`tsne()`: Create t-SNE embeddings
+-`dimplot()`: Create PCA/UMAP/t-SNE embeddings
 
 -`scatterplot()`: Create scatter plots
 
@@ -92,3 +90,4 @@ pys.pl.dotplot(adata, var_names=['Gene1', 'Gene2'], groupby='cell_type')
 ## License
 
 This project is licensed under the MIT License - see the LICENSE file for details.
+
