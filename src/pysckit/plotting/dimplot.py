@@ -70,3 +70,12 @@ plt.tight_layout()
 plt.savefig("test.pdf")
 #plt.tight_layout()
 plt.show()
+
+
+# TODO
+## 实现Seurat 的split.by参数的功能
+## 实现小箭头坐标功能
+## 实现是否显示坐标轴刻度
+## 实现lenged显示细胞计数
+## 实现颜色自定义pattelt
+## 实现legend的位置自定义
