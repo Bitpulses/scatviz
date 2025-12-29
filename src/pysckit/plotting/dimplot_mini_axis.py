@@ -67,5 +67,15 @@ ax.yaxis.set_label_coords(-0.04, 0.01)
 # set figure ratio
 ax.set_box_aspect(fig_size_ratio)
 
+# set the legned 
+# ax.legend(
+#     loc="center left",
+#     bbox_to_anchor=(1.02, 0.5),
+#     markerscale=1.5,
+#     frameon=False,          # 去掉背景框
+#     labelspacing=0.2    # 增大纵向间距（默认 0.5，数值越大越稀疏）
+# )
+
+
 plt.tight_layout()
 plt.show()
