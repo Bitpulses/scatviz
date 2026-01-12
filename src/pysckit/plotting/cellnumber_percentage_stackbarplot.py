@@ -11,7 +11,14 @@ fig, ax = plt.subplots(figsize=(8, 8))
 
 # 绘制堆叠条形图并添加标签
 bottom = np.zeros(len(percent_df))
-colors = plt.cm.get_cmap(name='tab20',lut=len(percent_df.columns)) # 预定义的颜色
+
+# 生成UMAP颜色映射（若未计算）
+if 'clusters_colors' in adata.uns:
+    colors = ListedColormap(adata.uns['clusters_colors'])
+else:
+    colors = plt.cm.get_cmap(name='tab20',lut=len(percent_df.columns)) # 预定义的颜色
+
+
 
 # 自定义颜色
 # colors = [
