@@ -5,8 +5,12 @@ import matplotlib.pyplot as plt
 celltype_counts = adata.obs['clusters'].value_counts().sort_index()
 
 # 生成UMAP颜色映射（若未计算）
-if 'clusters_colors' not in adata.uns:
-    sc.pl.umap(adata, color='clusters', show=False)
+if 'clusters_colors' in adata.uns:
+    colors = ListedColormap(adata.uns['clusters_colors'])
+else:
+    colors = plt.cm.get_cmap(name='tab20',lut=len(percent_df.columns)) # 预定义的颜色
+
+
 
 # 绘制条形图
 plt.figure(figsize=(4, 4))
