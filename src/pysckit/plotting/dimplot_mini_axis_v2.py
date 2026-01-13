@@ -62,5 +62,22 @@ ax.set_box_aspect(fig_size_ratio)
 #     labelspacing=0.2    # 增大纵向间距（默认 0.5，数值越大越稀疏）
 # )
 
+#  统计每类细胞数
+counts = adata.obs['clusters'].value_counts(sort=False)
+
+# 3拿到 legend 的文本句柄
+handles, labels = ax.get_legend_handles_labels()
+new_labels = [f'{lab} (N={counts[lab]})' for lab in labels]
+ax.legend(
+    handles, new_labels,
+    loc="center left",
+    bbox_to_anchor=(1.02, 0.5),
+    markerscale=1.5,
+    fontsize = 8,
+    frameon=False,          # 去掉背景框
+    labelspacing=0.5    # 增大纵向间距（默认 0.5，数值越大越稀疏）
+)
+
 plt.tight_layout()
+plt.savefig("test.pdf")
 plt.show()
