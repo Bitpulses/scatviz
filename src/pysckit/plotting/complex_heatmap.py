@@ -61,13 +61,41 @@ col_ha = HeatmapAnnotation(
     verbose=0
 )
 
+
+# ========== 4. 行注释（左侧）- 修复版本 ==========
+gene_to_group = dict(zip(top_markers['names'], top_markers['group']))
+gene_groups_series = pd.Series(
+    [gene_to_group[g] for g in gene_list], 
+    index=gene_list
+)
+
+unique_groups = gene_groups_series.unique()
+colors_dict2 = dict(zip(unique_groups, plt.cm.Set3(np.linspace(0, 1, len(unique_groups)))))
+
+# 【关键修复】anno_simple 不要加 axis=0！只给 HeatmapAnnotation 加
+left_ha = HeatmapAnnotation(
+    Group=anno_simple(
+        gene_groups_series,
+        colors=colors_dict2,      # 分组颜色
+        add_text=True,            # 显示文字
+        text_kws={'fontsize': 8}  # 字体大小
+    ),
+    axis=0,  # ✅ axis 只在这里
+    label_kws={
+        "rotation":90, 
+        "verticalalignment":'center'
+    },
+    verbose=0
+)
+
 plt.figure(figsize=(6, 8))
 
 cm = ClusterMapPlotter(
     data=expr_df, 
     top_annotation=col_ha,
+    left_annotation=left_ha,
     vmin=-2, vmax=2, center=0,cmap='RdBu_r',
-    show_rownames=True,
+    show_rownames=True,row_names_side='left',
     label="Scaled Expr"
 )
 plt.savefig("complexheatmap.pdf",bbox_inches='tight')
