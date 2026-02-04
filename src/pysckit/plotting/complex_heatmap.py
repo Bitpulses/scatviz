@@ -46,7 +46,9 @@ col_ha = HeatmapAnnotation(
         adata.obs['clusters'], 
         colors=color_dict,  # 指定颜色字典
         add_text=False,
-        legend_kws={'frameon':False},
+                 legend_kws={'frameon':False,
+                     'edgecolor': 'black', # frameon color
+                    },
     ),
     S_score=anno_simple(
     adata.obs['S_score'], 
@@ -88,15 +90,17 @@ left_ha = HeatmapAnnotation(
         height = annotation_width,
         colors=colors_dict2,      # 分组颜色
         add_text=True,            # 显示文字
-        legend=False,
+        legend=True,
         text_kws={
             'fontsize': 8,
             'rotation': 0,             # 横向显示（水平）
             'verticalalignment': 'center',            # 垂直居中（在色块中间）
             'horizontalalignment': 'left'             # 水平居中（可选，让文字在色块水平中间）
         },
-         legend_kws={'frameon':False,
+          legend_kws={'frameon':False,
+                     'edgecolor': 'black', # frameon color
                     },
+
     ),
     axis=0,  #
     show_label=False,
@@ -108,7 +112,7 @@ left_ha = HeatmapAnnotation(
     verbose=0
 )
 
-plt.figure(figsize=(6, 8))
+plt.figure(figsize=(8, 10))
 
 cm = ClusterMapPlotter(
     data=expr_df,
@@ -118,12 +122,54 @@ cm = ClusterMapPlotter(
     col_dendrogram=True,
     right_annotation=left_ha,
     row_split=gene_groups_series,
+    row_split_gap = 1,
+    col_split_gap = 1,
+    col_split=2,
     vmin=-2, vmax=2, center=0,cmap='RdBu_r',
     show_rownames=True,row_names_side='left',
     label="Scaled Expr",
     #linewidths=0.5,     # 单元格之间的线宽，设置为 0.5 或 1
     #linecolor='black'
 )
+
+
+fig = plt.gcf()
+for ax in fig.axes:
+    # 1. 寻找子图里的图例
+    legend = ax.get_legend()
+    # 2. 或者寻找子图里可能存在的图例集合 (Collection)
+    # PyComplexHeatmap 有时会将图例画在独立的 ax 上
+    legends_list = [legend] if legend else []
+    
+    # 强制扫描 ax 里的所有 artists
+    for artist in ax.get_children():
+        if isinstance(artist, plt.matplotlib.legend.Legend):
+            legends_list.append(artist)
+
+    for lgd in legends_list:
+        # 获取 handles
+        handles = getattr(lgd, 'legend_handles', None) or getattr(lgd, 'legendHandles', [])
+        for h in handles:
+            # 这里的关键：有些 handle 是 List 包装的
+            if isinstance(h, list):
+                h = h[0]
+            if hasattr(h, 'set_edgecolor'):
+                h.set_edgecolor('black')
+                h.set_linewidth(1.2)
+                h.set_alpha(1)
+
+# 3. 针对你之前的 axes 边框逻辑
+for ax in fig.axes:
+    # 检查是否是主热图区域 (QuadMesh 所在的轴)
+    if any(isinstance(c, plt.matplotlib.collections.QuadMesh) for c in ax.collections):
+        for _, spine in ax.spines.items():
+            spine.set_visible(True)
+            spine.set_edgecolor('black')
+            spine.set_linewidth(1)
+            spine.set_zorder(100)
+            spine.set_capstyle('projecting')
+
+#fig.canvas.draw()
 
 plt.savefig("complexheatmap.pdf",bbox_inches='tight')
 plt.show()
