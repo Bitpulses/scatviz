@@ -1,4 +1,4 @@
-# PySckit ( Under development )
+# PyScKit ( Under development )
 
 A Python toolkit for single-cell RNA sequencing data analysis.
 
@@ -90,4 +90,5 @@ pys.pl.dotplot(adata, var_names=['Gene1', 'Gene2'], groupby='cell_type')
 ## License
 
 This project is licensed under the MIT License - see the LICENSE file for details.
+
 
