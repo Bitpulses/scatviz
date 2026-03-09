@@ -21,88 +21,84 @@ from ..settings import settings
 
 def _apply_mini_axis_style(
     ax: Axes,
-    embedding: np.ndarray,
     basis: str,
     axis_label_fontsize: int = 12,
-    spines_line_width: float = 1.2
+    spines_line_width: float = 1.5,
+    spine_total_pt: float = 60,
+    cross_ratio: float = 0.15
 ):
     """
-    Apply minimal axis style (only left/bottom spines with custom labels).
+    Apply minimal axis style using physical units (Points, 1/72 inch).
     
-    This creates a publication-quality axis style where only the left and bottom
-    spines are shown, with short axis bars and positioned labels.
+    This creates a publication-quality axis style with arrows and labels
+    positioned using absolute physical units, unaffected by figure size.
     
     Parameters:
         ax: Matplotlib axes
-        embedding: 2D array of coordinates (n_cells, 2)
+        embedding: 2D array of coordinates (n_cells, 2) - not used in this implementation
         basis: Basis name (umap, pca, tsne)
         axis_label_fontsize: Font size for axis labels
-        spines_line_width: Line width for spines
+        spines_line_width: Line width for axis lines
+        spine_total_pt: Total axis length in points (default: 60)
+        cross_ratio: Position of cross point as fraction of total length (default: 0.2)
     """
-    
-    x_min, x_max = embedding[:, 0].min(), embedding[:, 0].max()
-    y_min, y_max = embedding[:, 1].min(), embedding[:, 1].max()
-    
-    x_spines_length = x_max - x_min
-    y_spines_length = y_max - y_min
-    
-    # Get figure aspect ratio for single subplot
-    fig = ax.figure
-    # Calculate the actual subplot size
-    width, height = fig.get_size_inches()
-    
-    # Use the subplot's relative position to estimate its actual size
-    bbox = ax.get_position()
-    subplot_width = width * bbox.width
-    subplot_height = height * bbox.height
-    fig_size_ratio = subplot_height / subplot_width if subplot_width > subplot_height else subplot_width / subplot_height
-    
-    # Configure spines
-    ax.axis('on')
+    # Hide default spines and ticks
+    ax.axis('off')
     ax.set_xticks([])
     ax.set_yticks([])
+    for spine in ax.spines.values():
+        spine.set_visible(False)
     
-    # Show only left and bottom spines
-    ax.spines['left'].set_visible(True)
-    ax.spines['bottom'].set_visible(True)
-    ax.spines['top'].set_visible(False)
-    ax.spines['right'].set_visible(False)
+    # Calculate cross point position
+    cross_pt = spine_total_pt * cross_ratio
     
-    # Set spine bounds (short axis bars)
-    if x_spines_length > y_spines_length:
-        ax.spines['bottom'].set_bounds(
-            x_min - 0.1 * x_spines_length, 
-            x_min + 0.2 * x_spines_length
+    # Origin position in axes fraction
+    origin_axes = (-0.01, -0.01)
+    arrowstyle = "<-"
+    
+    # Draw axes: direction vector, length, is_arrow
+    axes_config = [
+        ((-1, 0), cross_pt, False),                      # Horizontal left
+        ((1, 0), spine_total_pt - cross_pt, True),       # Horizontal right
+        ((0, -1), cross_pt, False),                      # Vertical down
+        ((0, 1), spine_total_pt - cross_pt, True),       # Vertical up
+    ]
+    
+    for (dx, dy), length, is_arrow in axes_config:
+        ax.annotate(
+            '', 
+            xy=origin_axes, 
+            xycoords='axes fraction',
+            xytext=(dx * length, dy * length), 
+            textcoords='offset points',
+            arrowprops=dict(
+                arrowstyle=arrowstyle if is_arrow else '-',
+                capstyle='projecting',
+                color='black',
+                lw=spines_line_width,
+                shrinkA=0,
+                shrinkB=0,
+                joinstyle='miter'
+            )
         )
-        ax.spines['left'].set_bounds(
-            y_min - 0.1 * (1/fig_size_ratio) * y_spines_length, 
-            y_min + 0.2 * (1/fig_size_ratio) * y_spines_length
+    
+    # Place labels
+    label_offset = cross_pt * 0.05
+    for i, (x, y, rot) in enumerate([
+        (spine_total_pt + label_offset, -10, 0),
+        (-10, spine_total_pt + label_offset, 90)
+    ], 1):
+        ax.annotate(
+            f'X_{basis}{i}', 
+            xy=origin_axes, 
+            xycoords='axes fraction',
+            xytext=(x, y), 
+            textcoords='offset points',
+            ha='right', 
+            va='top', 
+            rotation=rot, 
+            fontsize=axis_label_fontsize
         )
-    else:
-        ax.spines['bottom'].set_bounds(
-            x_min - 0.1 * (1/fig_size_ratio) * x_spines_length, 
-            x_min + 0.2 * (1/fig_size_ratio) * x_spines_length
-        )
-        ax.spines['left'].set_bounds(
-            y_min - 0.1 * y_spines_length, 
-            y_min + 0.2 * y_spines_length
-        )
-    
-    # Set spine line width
-    ax.spines['left'].set_linewidth(spines_line_width)
-    ax.spines['bottom'].set_linewidth(spines_line_width)
-    
-    # Set axis labels
-    basis_name = basis.upper()
-    ax.set_xlabel(f'{basis_name}1', loc='left', fontsize=axis_label_fontsize, labelpad=10)
-    ax.set_ylabel(f'{basis_name}2', loc='bottom', fontsize=axis_label_fontsize, labelpad=10)
-    
-    # Set label positions
-    ax.xaxis.set_label_coords(0.01, -0.04)
-    ax.yaxis.set_label_coords(-0.04, 0.01)
-    
-    # Set aspect ratio
-    ax.set_box_aspect(fig_size_ratio)
 
 
 def _enhance_legend(
@@ -156,7 +152,9 @@ def dimplot(
     figsize: Tuple[float, float] = (5, 4),
     mini_axis: bool = True,
     axis_label_fontsize: int = 12,
-    spines_line_width: float = 1.2,
+    spines_line_width: float = 1.5,
+    spine_total_pt: float = 60,
+    cross_ratio: float = 0.2,
     show_cell_count: bool = True,
     legend_fontsize: int = 8,
     legend_markerscale: float = 1.5,
@@ -183,7 +181,9 @@ def dimplot(
         figsize: Figure size (width, height) for single subplot
         mini_axis: Use minimal axis style (only left/bottom spines)
         axis_label_fontsize: Font size for axis labels (UMAP1, UMAP2)
-        spines_line_width: Line width for axis spines
+        spines_line_width: Line width for axis lines
+        spine_total_pt: Total axis length in points (default: 60)
+        cross_ratio: Position of cross point as fraction of total length (default: 0.2)
         show_cell_count: Show cell count in legend labels
         legend_fontsize: Font size for legend
         legend_markerscale: Marker scale in legend
@@ -243,6 +243,8 @@ def dimplot(
             mini_axis=mini_axis,
             axis_label_fontsize=axis_label_fontsize,
             spines_line_width=spines_line_width,
+            spine_total_pt=spine_total_pt,
+            cross_ratio=cross_ratio,
             show_cell_count=show_cell_count,
             legend_fontsize=legend_fontsize,
             legend_markerscale=legend_markerscale,
@@ -266,11 +268,12 @@ def dimplot(
     
     # Apply minimal axis style if requested
     if mini_axis:
-        embedding = adata.obsm[obsm_key]
         _apply_mini_axis_style(
-            ax, embedding, basis_key,
+            ax, basis_key,
             axis_label_fontsize=axis_label_fontsize,
-            spines_line_width=spines_line_width
+            spines_line_width=spines_line_width,
+            spine_total_pt=spine_total_pt,
+            cross_ratio=cross_ratio
         )
     
     # Enhance legend with cell count
@@ -310,6 +313,8 @@ def _dimplot_splitby(
     mini_axis: bool,
     axis_label_fontsize: int,
     spines_line_width: float,
+    spine_total_pt: float,
+    cross_ratio: float,
     show_cell_count: bool,
     legend_fontsize: int,
     legend_markerscale: float,
@@ -355,7 +360,6 @@ def _dimplot_splitby(
         axes = [axes]
     
     # Get global embedding for consistent axis bounds
-    global_embedding = adata.obsm[obsm_key]
     
     # Plot each group
     for ax, g in zip(axes, groups):
@@ -372,9 +376,11 @@ def _dimplot_splitby(
         # Apply minimal axis style if requested
         if mini_axis:
             _apply_mini_axis_style(
-                ax, global_embedding, basis,
+                ax, basis,
                 axis_label_fontsize=axis_label_fontsize,
-                spines_line_width=spines_line_width
+                spines_line_width=spines_line_width,
+                spine_total_pt=spine_total_pt,
+                cross_ratio=cross_ratio
             )
         
         # Enhance legend with cell count for this group
