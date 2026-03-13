@@ -1,56 +1,64 @@
 """Test script for stacked_violin with pancreas data (show=True)"""
-import sys
-sys.path.insert(0, './src')
-
-import scanpy as sc
+import seaborn as sns
 import matplotlib.pyplot as plt
-import pandas as pd
 from scanpy.get import obs_df as sc_get_obs_df
 from scanpy import read as sc_read
+from anndata import AnnData
+
+
 print("="*60)
 print("Loading pancreas_day15.h5ad data...")
 print("="*60)
 
-adata = sc_read(r'\datasets\pancreas_day15_sub.h5ad')
+adata = sc_read(r'D:\plotting\pancreas_day15_sub.h5ad')
 keys = ['Gcg', 'Malat1', 'Pyy', "Iapp", "Bex2", "Krt7", "Cryba2"]
 
 groupby = "clusters"
 layer = "log1p"
 use_raw= False
-df_expr = sc_get_obs_df(
-    adata=adata, 
-    keys= keys + [groupby], 
-    use_raw=use_raw, 
-    layer=layer
-    )
-df_melted = df_expr.melt(id_vars=groupby, var_name='gene', value_name='expression')
 
-print(df_melted.head())
-
-
-import seaborn as sns
-import matplotlib.pyplot as plt
-import pandas as pd
-import numpy as np
-
-def stacked_violin(df, row_var, col_var, value_var, 
-                   only_boxplot=False, 
-                   show_box=True,      
-                   swap_axes=False, 
-                   violin_color_by= "row",
-                   palette="Set2",
-                   bg_mode="row",      # "row", "column", 或 None
-                   bg_alpha=0.5,       
-                   aspect=3, height=1.5, fs=11, lw=0.8, pad=5, hspace=0,
-                   show_internal_spines=True):
+def stacked_violin(adata: AnnData,
+                   keys: list[str] = None, 
+                   groupby: str | None = None,
+                   use_raw: bool=False,
+                   only_boxplot: bool=False, 
+                   show_box: bool=True,      
+                   swap_axes: bool=False, 
+                   violin_color_by: str = "row",
+                   palette: str = "Set2",
+                   bg_mode: str = "row",      # "row", "column",  None
+                   bg_alpha: float = 0.5,       
+                   aspect: float = 3.0,
+                   height: float = 1.5,
+                   fs: int = 11,
+                   lw: float = 0.8,
+                   pad: int = 5, 
+                   hspace: int = 0,
+                   show_internal_spines: bool = True
+                   ):
     
+    col_var = groupby
+    row_var = 'gene'
+    value_var = 'expression'
+
+    # Preparing data
+    df_expr = sc_get_obs_df(
+        adata=adata, 
+        keys= keys + [groupby], 
+        use_raw=use_raw,
+        layer=layer
+    )
+    df_melted = df_expr.melt(id_vars=groupby, var_name=row_var, value_name=value_var)
+
+    print(df_melted.head())
+
     # 1. 确定变量映射
     actual_row = col_var if swap_axes else row_var
     actual_x = row_var if swap_axes else col_var
 
     # 2. 准备颜色和类别
-    unique_rows = df[actual_row].unique()
-    unique_x = df[actual_x].unique()
+    unique_rows = df_melted[actual_row].unique()
+    unique_x = df_melted[actual_x].unique()
     num_rows = len(unique_rows)
     num_cols = len(unique_x)
     
@@ -59,7 +67,7 @@ def stacked_violin(df, row_var, col_var, value_var,
 
     # 3. 初始化 FacetGrid
     hue_col = actual_row if violin_color_by == "row" else actual_x
-    g = sns.FacetGrid(df, row=actual_row, hue=hue_col, 
+    g = sns.FacetGrid(df_melted, row=actual_row, hue=hue_col, 
                     palette=palette, aspect=aspect, height=height, sharey=False)
     x_order = list(unique_x)
 
@@ -135,19 +143,13 @@ def stacked_violin(df, row_var, col_var, value_var,
     plt.subplots_adjust(left=0.25, right=0.85, hspace=hspace, bottom=0.2, top=0.95)
     return g
 
-
-# --- Usage Examples ---
-# 1. Show only Boxplots:
-# stacked_violin(df_melted, 'gene', 'clusters', 'expression', only_boxplot=True)
-# plt.show()
-
-# # 2. Show Violins with internal boxes:
-# stacked_violin(df_melted, 'gene', 'clusters', 'expression', only_boxplot=False, show_box=True)
-# plt.show()
-# # 3. Show pure Violins (no boxes):
-# stacked_violin(df_melted, 'gene', 'clusters', 'expression', only_boxplot=False, show_box=False)
-# plt.show()
-
-stacked_violin(df_melted, 'gene', 'clusters', 'expression',
-    violin_color_by = "column", only_boxplot=True, show_box=False,swap_axes=False,bg_mode="column")
+stacked_violin(
+    adata=adata, 
+    keys=keys,
+    groupby='clusters',
+    violin_color_by = "column",
+    only_boxplot=False,
+    show_box=True,
+    swap_axes=False,
+    bg_mode="row")
 plt.show()
