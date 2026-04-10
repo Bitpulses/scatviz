@@ -15,17 +15,15 @@ warnings.filterwarnings('ignore')
 
 import pysckit as pys
 
-# ========== 配置输出目录 ==========
+
 OUTPUT_DIR = os.path.join(os.path.dirname(__file__), 'test_outs')
 os.makedirs(OUTPUT_DIR, exist_ok=True)
 
 
 def save_figure(fig, name):
-    """保存图表到 test_outs 目录"""
     if fig is None:
         fig = plt.gcf()
     
-    # 如果是 Axes 对象，获取其 Figure
     if hasattr(fig, 'figure'):
         fig = fig.figure
     
@@ -39,12 +37,10 @@ def save_figure(fig, name):
 
 
 def prepare_test_data():
-    """准备测试数据"""
     print("=" * 70)
     print("Preparing test data...")
     print("=" * 70)
     
-    # 生成模拟数据
     adata = pys.datasets.simulate_data(
         n_cells=300,
         n_genes=100,
@@ -53,11 +49,9 @@ def prepare_test_data():
         random_state=42
     )
     
-    # 添加一些差异表达结果 (用于火山图等)
     import scanpy as sc
     sc.tl.rank_genes_groups(adata, 'cluster', method='wilcoxon', pts=True)
     
-    # 获取差异结果 DataFrame
     de_df = sc.get.rank_genes_groups_df(adata, group='0')
     
     print(f"  adata shape: {adata.shape}")
@@ -70,7 +64,6 @@ def prepare_test_data():
 
 # ========== Test 1: dimplot ==========
 def test_dimplot(adata):
-    """测试降维图 (UMAP/t-SNE/PCA)"""
     print("\n" + "=" * 70)
     print("Test 1: dimplot - Dimensionality reduction plots")
     print("=" * 70)
@@ -120,7 +113,6 @@ def test_dimplot(adata):
 
 # ========== Test 2: violin ==========
 def test_violin(adata):
-    """测试小提琴图"""
     print("\n" + "=" * 70)
     print("Test 2: violin - Violin plots")
     print("=" * 70)
@@ -153,7 +145,6 @@ def test_violin(adata):
 
 # ========== Test 3: heatmap ==========
 def test_heatmap(adata):
-    """测试热图"""
     print("\n" + "=" * 70)
     print("Test 3: heatmap - Heatmap plots")
     print("=" * 70)
@@ -186,25 +177,24 @@ def test_heatmap(adata):
 
 # ========== Test 4: dotplot ==========
 def test_dotplot(adata):
-    """测试点图"""
     print("\n" + "=" * 70)
     print("Test 4: dotplot - Dot plots")
     print("=" * 70)
     
     genes = adata.var_names[:10].tolist()
     
-    # Test 4.1: DotPlot class (推荐方式)
+    # Test 4.1: DotPlot class 
     dp = pys.pl.DotPlot(
         adata,
         var_names=genes,
         groupby='cluster'
     )
     dp_obj = dp.make_figure()
-    # DotPlot.make_figure() 返回 self, 需要获取 fig
+    # DotPlot.make_figure() 
     fig = dp.fig
     save_figure(fig, "dotplot_class")
     
-    # Test 4.2: dotplot function (返回 DotPlot 对象)
+    # Test 4.2: dotplot function
     dp_result = pys.pl.dotplot(
         adata,
         var_names=genes,
@@ -212,7 +202,6 @@ def test_dotplot(adata):
         show=False,
         return_fig=True
     )
-    # dotplot 函数返回 DotPlot 对象
     if hasattr(dp_result, 'fig'):
         fig = dp_result.fig
         save_figure(fig, "dotplot_function")
@@ -220,14 +209,12 @@ def test_dotplot(adata):
 
 # ========== Test 5: stacked_violin ==========
 def test_stacked_violin(adata):
-    """测试堆叠小提琴图"""
     print("\n" + "=" * 70)
     print("Test 5: stacked_violin - Stacked violin plots")
     print("=" * 70)
     
     genes = adata.var_names[:6].tolist()
     
-    # Test 5.1: Basic stacked violin (返回 FacetGrid)
     g = pys.pl.stacked_violin(
         adata,
         keys=genes,
@@ -252,7 +239,6 @@ def test_stacked_violin(adata):
 
 # ========== Test 6: matrixplot ==========
 def test_matrixplot(adata):
-    """测试矩阵图"""
     print("\n" + "=" * 70)
     print("Test 6: matrixplot - Matrix plots")
     print("=" * 70)
@@ -284,7 +270,6 @@ def test_matrixplot(adata):
 
 # ========== Test 7: tracksplot ==========
 def test_tracksplot(adata):
-    """测试轨迹图"""
     print("\n" + "=" * 70)
     print("Test 7: tracksplot - Tracks plots")
     print("=" * 70)
@@ -315,7 +300,6 @@ def test_tracksplot(adata):
 
 # ========== Test 8: volcanoplot ==========
 def test_volcanoplot(de_df):
-    """测试火山图"""
     print("\n" + "=" * 70)
     print("Test 8: volcanoplot - Volcano plots")
     print("=" * 70)
@@ -325,13 +309,11 @@ def test_volcanoplot(de_df):
     fig = vp.fig
     save_figure(fig, "volcano_basic")
     
-    # Test 8.2: Volcano plot function (返回 VolcanoPlot 对象)
     vp_result = pys.pl.volcanoplot(
         de_df,
         show=False,
         return_fig=True
     )
-    # volcanoplot 返回 VolcanoPlot 对象
     if hasattr(vp_result, 'fig'):
         fig = vp_result.fig
         save_figure(fig, "volcano_function")
@@ -342,16 +324,13 @@ def test_volcanoplot(de_df):
 
 # ========== Test 9: group_volcano_plot ==========
 def test_group_volcano_plot(adata):
-    """测试分组火山图"""
     print("\n" + "=" * 70)
     print("Test 9: group_volcano_plot - Group volcano plots")
     print("=" * 70)
     
-    # 获取所有组的差异结果
     import scanpy as sc
     all_de_df = sc.get.rank_genes_groups_df(adata, None)
     
-    # 获取实际的组名
     groups = all_de_df['group'].unique().tolist()[:3]
     
     # Test 9.1: Group volcano plot
@@ -368,12 +347,10 @@ def test_group_volcano_plot(adata):
 
 # ========== Test 10: sankeyplot ==========
 def test_sankeyplot(adata):
-    """测试桑基图"""
     print("\n" + "=" * 70)
     print("Test 10: sankeyplot - Sankey plots")
     print("=" * 70)
     
-    # 创建第二个分类变量用于桑基图
     np.random.seed(42)
     adata.obs['cell_type'] = np.random.choice(['A', 'B', 'C'], size=adata.n_obs)
     
@@ -386,7 +363,6 @@ def test_sankeyplot(adata):
     fig = sp.fig
     save_figure(fig, "sankey_basic")
     
-    # Test 10.2: Sankeyplot function (返回 SankeyPlot 对象)
     sp_result = pys.pl.sankeyplot(
         adata,
         left_col='cluster',
@@ -404,7 +380,6 @@ def test_sankeyplot(adata):
 
 # ========== Test 11: deg_diffpct_plot ==========
 def test_deg_diffpct_plot(adata):
-    """测试 DEG 差异百分比图"""
     print("\n" + "=" * 70)
     print("Test 11: deg_diffpct_plot - DEG differential percentage plots")
     print("=" * 70)
@@ -417,7 +392,6 @@ def test_deg_diffpct_plot(adata):
     fig = ddp.fig
     save_figure(fig, "deg_diffpct_class")
     
-    # Test 11.2: deg_diffpct_plot function (返回 DegDiffPctPlot 对象)
     ddp_result = pys.pl.deg_diffpct_plot(
         de_df,
         group_name='0',
@@ -434,7 +408,6 @@ def test_deg_diffpct_plot(adata):
 
 # ========== Test 12: annotation_heatmap ==========
 def test_annotation_heatmap(adata):
-    """测试注释热图"""
     print("\n" + "=" * 70)
     print("Test 12: annotation_heatmap - Annotation heatmaps")
     print("=" * 70)
@@ -459,7 +432,6 @@ def test_annotation_heatmap(adata):
     )
     save_figure(fig, "annotation_heatmap_basic")
     
-    # Test 12.2: Convenience function (可能返回 Figure 或其他对象)
     result = pys.pl.annotation_heatmap(
         adata,
         genes=genes,
@@ -481,9 +453,7 @@ def test_annotation_heatmap(adata):
     save_figure(fig, "annotation_heatmap_function")
 
 
-# ========== Test 13: 实用工具函数 ==========
 def test_utility_functions():
-    """测试实用工具函数"""
     print("\n" + "=" * 70)
     print("Test 13: Utility functions")
     print("=" * 70)
@@ -507,7 +477,6 @@ def test_utility_functions():
     print("  ✓ set_colors_for_categorical_obs passed")
 
 
-# ========== 主测试流程 ==========
 def main():
     print("\n" + "=" * 70)
     print("PyScKit Plotting Module - Comprehensive Test Suite")
@@ -515,10 +484,8 @@ def main():
     print(f"Output directory: {OUTPUT_DIR}")
     print("=" * 70)
     
-    # 准备数据
     adata, de_df = prepare_test_data()
     
-    # 运行所有测试
     test_dimplot(adata)
     test_violin(adata)
     test_heatmap(adata)
@@ -533,7 +500,6 @@ def main():
     test_annotation_heatmap(adata)
     test_utility_functions()
     
-    # 总结
     print("\n" + "=" * 70)
     print("ALL PLOTTING TESTS COMPLETED!")
     print("=" * 70)
