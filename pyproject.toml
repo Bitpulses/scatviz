@@ -1,13 +1,106 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
 [project]
 name = "pysckit"
 version = "0.1.0"
-description = "Add your description here"
+description = "A Python toolkit for single-cell RNA sequencing data analysis and visualization using AnnData"
 readme = "README.md"
-requires-python = ">=3.14"
-dependencies = [
-    "anndata>=0.12.6",
-    "matplotlib>=3.10.7",
-    "numpy>=2.3.5",
-    "pandas>=2.3.3",
-    "seaborn>=0.13.2",
+license = "MIT"
+requires-python = ">=3.10"
+authors = [
+    { name = "Bitpulses", email = "Bitpulses@gmail.com" }
 ]
+keywords = [
+    "single-cell",
+    "rna-seq",
+    "scRNA-seq",
+    "visualization",
+    "anndata",
+    "scanpy"
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Bio-Informatics",
+    "Topic :: Scientific/Engineering :: Visualization",
+]
+
+dependencies = [
+    "anndata>=0.9.0",
+    "numpy>=1.23.0",
+    "pandas>=1.5.0",
+    "scipy>=1.9.0",
+    "matplotlib>=3.6.0",
+    "seaborn>=0.12.0",
+    "scanpy>=1.9.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.0.0",
+    "pytest-cov>=4.0.0",
+    "black>=22.0.0",
+    "isort>=5.10.0",
+    "flake8>=5.0.0",
+    "mypy>=0.990",
+    "pre-commit>=2.20.0",
+]
+doc = [
+    "sphinx>=5.0.0",
+    "sphinx-rtd-theme>=1.0.0",
+    "nbsphinx>=0.8.0",
+    "sphinx-autodoc-typehints>=1.19.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/Bitpulses/PyScKit"
+Documentation = "https://github.com/Bitpulses/PyScKit#readme"
+Repository = "https://github.com/Bitpulses/PyScKit"
+Issues = "https://github.com/Bitpulses/PyScKit/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["pysckit"]
+
+[tool.black]
+line-length = 100
+target-version = ['py310', 'py311', 'py312']
+include = '\.pyi?$'
+exclude = '''
+/(
+    \.eggs
+  | \.git
+  | \.hg
+  | \.mypy_cache
+  | \.tox
+  | \.venv
+  | _build
+  | buck-out
+  | build
+  | dist
+)/
+'''
+
+[tool.isort]
+profile = "black"
+line_length = 100
+skip_gitignore = true
+
+[tool.mypy]
+python_version = "3.10"
+warn_return_any = true
+warn_unused_configs = true
+disallow_untyped_defs = true
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+addopts = "-v --cov=src/pysckit --cov-report=term-missing"
