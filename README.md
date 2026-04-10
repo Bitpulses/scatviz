@@ -898,7 +898,7 @@ If you use PyScKit in your research, please cite:
 ```bibtex
 @software{pysckit2024,
   author = {Bitpulses},
-  title = {PyScKit: A Python Toolkit for Single-Cell RNA-seq Analysis and Visualization},
+  title = {PyScKit: A Python Toolkit for Single-Cell RNA-seq Visualization and Analysis.},
   year = {2024},
   url = {https://github.com/Bitpulses/PyScKit},
   version = {0.1.0}
