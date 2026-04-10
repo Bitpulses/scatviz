@@ -14,7 +14,7 @@ import numpy as np
 import warnings
 warnings.filterwarnings('ignore')
 
-# 创建输出目录
+
 OUTPUT_DIR = os.path.join(os.path.dirname(__file__), 'test_outs')
 os.makedirs(OUTPUT_DIR, exist_ok=True)
 
