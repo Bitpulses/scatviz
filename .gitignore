@@ -144,7 +144,6 @@ Thumbs.db
 
 # Project specific
 *.pdf
-*.png
 *.jpg
 *.svg
 data/
