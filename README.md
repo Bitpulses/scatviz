@@ -42,6 +42,8 @@
 
 PyScKit is a powerful and flexible Python package designed for analyzing and visualizing single-cell RNA sequencing (scRNA-seq) data. Built on top of [AnnData](https://anndata.readthedocs.io/) and compatible with [Scanpy](https://scanpy.readthedocs.io/), PyScKit provides:
 
+![](figures/multiple_gene_dimplot.png)
+
 - **15+ visualization types** for comprehensive single-cell data exploration
 - **Publication-quality figures** with enhanced aesthetics and customization
 - **Seamless integration** with existing scRNA-seq workflows
