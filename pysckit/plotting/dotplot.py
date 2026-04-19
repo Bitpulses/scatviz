@@ -7,6 +7,7 @@ import numpy as np
 from matplotlib import colormaps
 from matplotlib.cm import ScalarMappable
 import matplotlib as mpl
+import matplotlib.pyplot as plt
 import matplotlib.colorbar
 
 from scanpy import logging as logg
@@ -124,6 +125,7 @@ class DotPlot(BasePlot):
     DEFAULT_MATRIX_MODE = False
     DEFAULT_MATRIX_EDGE_COLOR = "gray"
     DEFAULT_MATRIX_EDGE_LW = 0.1
+    DEFAULT_XLABELS_ROTATION = {"rotation": 45, "ha": "right", "va": "top"}
 
     DEFAULT_SIZE_LEGEND_TITLE = "Fraction of cells\nin group (%)"
     DEFAULT_COLOR_LEGEND_TITLE = "Mean expression\nin group"
@@ -201,6 +203,7 @@ class DotPlot(BasePlot):
         self.show_dot_edge = self.DEFAULT_SHOW_DOT_EDGE
         self.dot_shape = self.DEFAULT_DOT_SHAPE
         self.matrix_mode = self.DEFAULT_MATRIX_MODE
+        self.xlabels_rotation = self.DEFAULT_XLABELS_ROTATION
 
         self.color_legend_title = self.DEFAULT_COLOR_LEGEND_TITLE
         self.size_title = self.DEFAULT_SIZE_LEGEND_TITLE
@@ -242,7 +245,8 @@ class DotPlot(BasePlot):
     def _prepare_dot_data(
         self, dot_color_df: pd.DataFrame | None, dot_size_df: pd.DataFrame | None
     ) -> tuple[pd.DataFrame, pd.DataFrame]:
-        """Calculate the dataframes for dot size and color.
+        """
+        Calculate the dataframes for dot size and color.
 
         Refactored to helper to satisfy complexity checks.
         """
@@ -323,8 +327,10 @@ class DotPlot(BasePlot):
         y_padding: float | Empty = _empty,
         dot_shape: str | Empty = _empty,
         matrix_mode: bool | Empty = _empty,
+        xlabels_rotation: dict | Empty = _empty,
     ) -> Self:
-        r"""Modify plot visual parameters.
+        r"""
+        Modify plot visual parameters.
 
         Parameters
         ----------
@@ -390,6 +396,11 @@ class DotPlot(BasePlot):
             This mode uses ``imshow`` to create a continuous color matrix,
             hiding the size legend since only color represents expression.
             Default is ``False``.
+        xlabels_rotation
+            Dictionary with x-axis tick label properties. Supports keys like
+            ``rotation``, ``ha`` (horizontal alignment), ``va`` (vertical alignment).
+            Example: ``{"rotation": 45, "ha": "right", "va": "top"}``.
+            Default is ``{"rotation": 90, "ha": "center", "va": "bottom"}``.
 
         Returns
         -------
@@ -448,6 +459,8 @@ class DotPlot(BasePlot):
             self.dot_shape = dot_shape
         if matrix_mode is not _empty:
             self.matrix_mode = matrix_mode
+        if xlabels_rotation is not _empty:
+            self.xlabels_rotation = xlabels_rotation
 
         return self
 
@@ -461,7 +474,8 @@ class DotPlot(BasePlot):
         colorbar_title: str | None = DEFAULT_COLOR_LEGEND_TITLE,
         width: float | None = DEFAULT_LEGENDS_WIDTH,
     ) -> Self:
-        r"""Configure dot size and the colorbar legends.
+        r"""
+        Configure dot size and the colorbar legends.
 
         Parameters
         ----------
@@ -689,6 +703,7 @@ class DotPlot(BasePlot):
                 are_axes_swapped=self.are_axes_swapped,
                 edge_color=self.dot_edge_color,
                 edge_lw=self.dot_edge_lw,
+                xlabels_rotation=self.xlabels_rotation,
                 kwds=self.kwds,
             )
             return normalize
@@ -718,6 +733,7 @@ class DotPlot(BasePlot):
                 norm=self.vboundnorm.norm,
                 are_axes_swapped=self.are_axes_swapped,
                 dot_shape=self.dot_shape,
+                xlabels_rotation=self.xlabels_rotation,
                 **self.kwds,
             )
 
@@ -725,7 +741,7 @@ class DotPlot(BasePlot):
             return normalize
 
     @staticmethod
-    def _dotplot(  # noqa: PLR0912, PLR0913, PLR0915
+    def _dotplot(
         dot_size: pd.DataFrame,
         dot_color: pd.DataFrame,
         dot_ax: Axes,
@@ -751,6 +767,7 @@ class DotPlot(BasePlot):
         norm: Normalize | None,
         are_axes_swapped: bool | None,
         dot_shape: str = "o",
+        xlabels_rotation: dict | None = None,
         **kwds,
     ):
         """Make a *dot plot* given two data frames.
@@ -937,10 +954,16 @@ class DotPlot(BasePlot):
         dot_ax.set_xticks(x_ticks)
         dot_ax.set_xticklabels(
             [dot_color.columns[idx] for idx, _ in enumerate(x_ticks)],
-            rotation=90,
-            ha="center",
             minor=False,
         )
+        if xlabels_rotation is None:
+            xlabels_rotation = {"rotation": 45, "ha": "right", "va": "top"}
+        rotation = xlabels_rotation.get("rotation", 45)
+        ha = xlabels_rotation.get("ha", "right")
+        va = xlabels_rotation.get("va", "top")
+        dot_ax.set_xticks(dot_ax.get_xticks())
+        plt.sca(dot_ax)
+        plt.xticks(rotation=rotation, ha=ha, va=va, rotation_mode="anchor")
         dot_ax.tick_params(axis="both", labelsize="small")
         dot_ax.grid(visible=False)
 
@@ -961,7 +984,7 @@ class DotPlot(BasePlot):
         return normalize, dot_min, dot_max
 
     @staticmethod
-    def _matrixplot(  # noqa: PLR0913
+    def _matrixplot(
         dot_color: pd.DataFrame,
         matrix_ax: Axes,
         *,
@@ -973,9 +996,11 @@ class DotPlot(BasePlot):
         are_axes_swapped: bool | None,
         edge_color: ColorLike | None = "gray",
         edge_lw: float | None = 0.1,
+        xlabels_rotation: dict | None = None,
         kwds: dict | None = None,
     ):
-        """Make a *matrix plot* using pcolor (same as scanpy MatrixPlot).
+        """
+        Make a *matrix plot* using pcolor (same as scanpy MatrixPlot).
 
         Parameters
         ----------
@@ -1034,7 +1059,14 @@ class DotPlot(BasePlot):
 
         x_ticks = np.arange(len(x_labels)) + 0.5
         matrix_ax.set_xticks(x_ticks)
-        matrix_ax.set_xticklabels(x_labels, rotation=90, ha="center", minor=False)
+        matrix_ax.set_xticklabels(x_labels, minor=False)
+        if xlabels_rotation is None:
+            xlabels_rotation = {"rotation": 45, "ha": "right", "va": "top"}
+        rotation = xlabels_rotation.get("rotation", 45)
+        ha = xlabels_rotation.get("ha", "right")
+        va = xlabels_rotation.get("va", "top")
+        plt.sca(matrix_ax)
+        plt.xticks(rotation=rotation, ha=ha, va=va, rotation_mode="anchor")
 
         matrix_ax.tick_params(axis="both", labelsize="small")
         matrix_ax.grid(visible=False)
@@ -1093,9 +1125,11 @@ def dotplot(
     dot_edge_lw: float | None = DotPlot.DEFAULT_DOT_EDGELW,
     dot_shape: str = DotPlot.DEFAULT_DOT_SHAPE,
     matrix_mode: bool = DotPlot.DEFAULT_MATRIX_MODE,
+    xlabels_rotation: dict = DotPlot.DEFAULT_XLABELS_ROTATION,
     **kwds,
 ) -> DotPlot | dict | None:
-    r"""Make a *dot plot* of the expression values of `var_names`.
+    r"""
+    Make a *dot plot* of the expression values of `var_names`.
 
     For each var_name and each `groupby` category a dot is plotted.
     Each dot represents two values: mean expression within each category
@@ -1282,6 +1316,7 @@ def dotplot(
         dot_edge_lw=dot_edge_lw if dot_edge_lw is not None else kwds.pop("linewidth", _empty),
         dot_shape=dot_shape,
         matrix_mode=matrix_mode,
+        xlabels_rotation=xlabels_rotation,
     ).legend(
         colorbar_title=colorbar_title, size_title=size_title, width=2.0
     )
