@@ -37,7 +37,7 @@ def cell_composition_plot(
     smooth: bool = True,
     flow_alpha: float = 0.3,
     spacing: float = 1.2,
-    curvature: float = 6.0,
+    curvature: float = 3.0,
     show: bool = True,
     save: Optional[str] = None,
     return_fig: bool = False,
