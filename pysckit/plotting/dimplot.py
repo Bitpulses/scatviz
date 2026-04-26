@@ -165,6 +165,7 @@ def dimplot(
     legend_markerscale: float = 1.5,
     legend_labelspacing: float = 0.5,
     handletextpad: float = 1.2,
+    frameon: bool = True,
     save: Optional[str] = None,
     show: bool = True,
     return_fig: bool = False,
@@ -196,6 +197,8 @@ def dimplot(
         legend_markerscale: Marker scale in legend
         legend_labelspacing: Spacing between legend items
         handletextpad: Padding between legend handle and text
+        frameon: Whether to show frame around the plot (passed to scanpy). 
+            When False, removes the axis frame/border. Default is True.
         save: Filename to save plot
         show: Whether to show plot
         return_fig: Whether to return figure object
@@ -222,7 +225,13 @@ def dimplot(
         >>> # Plot with custom colormap and palette
         >>> pys.pl.dimplot(adata, color='gene1', basis='umap', cmap='viridis')
         >>> pys.pl.dimplot(adata, color='clusters', basis='umap', palette='Set1')
+        >>>
+        >>> # Plot without frame border
+        >>> pys.pl.dimplot(adata, color='clusters', basis='umap', frameon=False)
     """
+    # Extract frameon from kwargs to avoid conflict with explicit parameter
+    frameon_value = kwargs.pop('frameon', frameon)
+    
     # Normalize basis name
     basis_key = basis.replace('X_', '').lower()
     obsm_key = f'X_{basis_key}' if not basis.startswith('X_') else basis
@@ -263,6 +272,7 @@ def dimplot(
             legend_markerscale=legend_markerscale,
             legend_labelspacing=legend_labelspacing,
             handletextpad=handletextpad,
+            frameon=frameon_value,
             save=save,
             show=show,
             return_fig=return_fig,
@@ -294,6 +304,7 @@ def dimplot(
             legend_markerscale=legend_markerscale,
             legend_labelspacing=legend_labelspacing,
             handletextpad=handletextpad,
+            frameon=frameon_value,
             save=save,
             show=show,
             return_fig=return_fig,
@@ -315,7 +326,7 @@ def dimplot(
         if palette is not None:
             plot_kwargs['palette'] = palette
         
-        plot_func(adata, color=color, frameon=True, show=False, ax=ax, **plot_kwargs)
+        plot_func(adata, color=color, frameon=frameon_value, show=False, ax=ax, **plot_kwargs)
         
         # Apply minimal axis style if requested
         if mini_axis:
@@ -372,6 +383,7 @@ def _dimplot_multi_color(
     legend_markerscale: float,
     legend_labelspacing: float,
     handletextpad: float,
+    frameon: bool,
     save: Optional[str],
     show: bool,
     return_fig: bool,
@@ -383,6 +395,9 @@ def _dimplot_multi_color(
     Internal function for multi-color mode - loops through each color and plots separately.
     This gives full control over figsize for each subplot.
     """
+    # Extract frameon from kwargs to avoid conflict with explicit parameter
+    frameon_value = kwargs.pop('frameon', frameon)
+    
     n_colors = len(color)
     n_cols = min(ncol, n_colors)
     n_rows = math.ceil(n_colors / n_cols)
@@ -411,7 +426,7 @@ def _dimplot_multi_color(
         
         plot_func(
             adata, color=gene,
-            frameon=True, show=False, ax=ax,
+            frameon=frameon_value, show=False, ax=ax,
             **plot_kwargs
         )
 
@@ -483,6 +498,7 @@ def _dimplot_splitby(
     legend_markerscale: float,
     legend_labelspacing: float,
     handletextpad: float,
+    frameon: bool,
     save: Optional[str],
     show: bool,
     return_fig: bool,
@@ -493,6 +509,9 @@ def _dimplot_splitby(
     """
     Internal function for splitby mode.
     """
+    # Extract frameon from kwargs to avoid conflict with explicit parameter
+    frameon_value = kwargs.pop('frameon', frameon)
+    
     # Check if splitby column exists
     if splitby not in adata.obs.columns:
         raise ValueError(
@@ -540,7 +559,7 @@ def _dimplot_splitby(
         
         plot_func(
             sub_adata, color=color,
-            frameon=True, show=False, ax=ax,
+            frameon=frameon_value, show=False, ax=ax,
             **plot_kwargs
         )
         
