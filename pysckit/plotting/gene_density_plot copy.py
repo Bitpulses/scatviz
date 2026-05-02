@@ -436,7 +436,7 @@ def gene_density_plot(
     # Helper function to plot single density
     def plot_density_on_ax(ax, density, label,
                            plot_title:Optional[str] = None,
-                           colorbar_label: Optional[str] = None):
+                           colorbar_label = colorbar_label):
         """Plot density on given axis."""
         # Create unique obs key
         obs_key = f"gene_density_{hash(label) % 100000}__"
