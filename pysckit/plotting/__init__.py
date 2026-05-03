@@ -36,7 +36,7 @@ from .volcanoplot import volcanoplot, VolcanoPlot, group_volcano_plot, GroupVolc
 from .sankeyplot import sankeyplot, SankeyPlot
 from .deg_diffpct_plot import deg_diffpct_plot, DegDiffPctPlot
 from .annotation_heatmap import annotation_heatmap, AnnotationHeatmap
-from .gene_density_plot import gene_embedding_density, gene_density_heatmap
+from .embedding_density import cell_density_plot, gene_density_plot
 
 
 __all__ = [
@@ -63,6 +63,6 @@ __all__ = [
     "DegDiffPctPlot",
     "annotation_heatmap",
     "AnnotationHeatmap",
-    "gene_embedding_density",
-    "gene_density_heatmap"
+    "cell_density_plot",
+    "gene_density_plot"
 ]
