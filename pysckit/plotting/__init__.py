@@ -32,15 +32,14 @@ from .heatmap import heatmap
 from .dotplot import dotplot, DotPlot
 from .matrixplot import matrixplot
 from .tracksplot import tracksplot
-from .volcanoplot import volcanoplot, VolcanoPlot, group_volcano_plot, GroupVolcanoPlot
+from .volcanoplot import volcanoplot, VolcanoPlot, group_volcano_plot, group_volcano_plot
 from .sankeyplot import sankeyplot, SankeyPlot
 from .deg_diffpct_plot import deg_diffpct_plot, DegDiffPctPlot
 from .annotation_heatmap import annotation_heatmap, AnnotationHeatmap
 from .embedding_density import cell_density_plot, gene_density_plot
-
+from .cell_composition_plot import cell_composition_plot, barplot,stacked_barplot
 
 __all__ = [
-    "set_colors_for_categorical_obs",
     "validate_anndata",
     "get_color_palette",
     "setup_axes",
@@ -55,8 +54,10 @@ __all__ = [
     "tracksplot",
     "volcanoplot",
     "VolcanoPlot",
+    "cell_composition_plot",
+    "barplot",
+    "stacked_barplot",
     "group_volcano_plot",
-    "GroupVolcanoPlot",
     "sankeyplot",
     "SankeyPlot",
     "deg_diffpct_plot",
