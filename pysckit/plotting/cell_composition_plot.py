@@ -5,16 +5,17 @@ This module provides functions for creating bar plots to visualize
 cell counts or proportions across groups, including flow-stacked bar plots.
 """
 
-from typing import Optional, Union, List, Tuple
+from typing import Optional, Union, List
+
+from matplotlib.axes import Axes
 
 import matplotlib.pyplot as plt
+import matplotlib.colors as mcolors
 import numpy as np
 import pandas as pd
 from anndata import AnnData
-from matplotlib.colors import ListedColormap
 
 from ._utils import (
-    format_axes,
     get_color_palette,
     save_figure,
     set_colors_for_categorical_obs,
@@ -23,11 +24,121 @@ from ._utils import (
 from ..settings import settings
 
 
+# ---------------------------------------------------------------------------
+#  Shared helpers
+# ---------------------------------------------------------------------------
+
+def _get_text_color(bg_color):
+    """Return 'white' or 'black' depending on background luminance."""
+    r, g, b, _ = mcolors.to_rgba(bg_color)
+    return 'white' if 0.299 * r + 0.587 * g + 0.114 * b < 0.5 else 'black'
+
+
+def _setup_ax(ax: Optional[Axes], figsize, own_fig: bool):
+    """Return (fig, ax) pair, creating a new figure only when *ax* is None."""
+    if own_fig:
+        fig, ax = plt.subplots(figsize=figsize, dpi=settings.figure_dpi)
+    else:
+        fig = ax.figure
+    return fig, ax
+
+
+def _style_ax(ax: Axes, spines_linewidth: float, tick_width: float,
+              tick_labelsize: int):
+    """Apply common axis styling (spines, ticks, grid)."""
+    for spine in ax.spines.values():
+        spine.set_linewidth(spines_linewidth)
+    ax.tick_params(
+        axis='both', which='major',
+        width=tick_width, labelsize=tick_labelsize, labelcolor='black',
+    )
+    ax.grid(False)
+
+
+def _finish_fig(fig, own_fig: bool, show: bool, save: Optional[str],
+                return_fig: bool):
+    """Handle save / show / close logic.  Returns Figure or None."""
+    if not own_fig:
+        return None
+    if save is not None:
+        save_figure(fig, save)
+    if return_fig:
+        return fig
+    if show:
+        plt.tight_layout()
+        plt.show()
+        return None
+    plt.close(fig)
+    return None
+
+
+def _get_categories(adata: AnnData, key: str):
+    """Return category list for *key* in adata.obs (categorical or sorted unique)."""
+    if hasattr(adata.obs[key], 'cat'):
+        return list(adata.obs[key].cat.categories)
+    return sorted(adata.obs[key].unique())
+
+
+def _align_colors(
+    adata: AnnData,
+    key: str,
+    data_columns,
+    palette: Optional[Union[str, List[str]]] = None,
+) -> List[str]:
+    """Return a color list aligned with *data_columns* order.
+
+    Parameters:
+        palette: If None, use ``set_colors_for_categorical_obs`` to get colors
+            from ``adata.uns``.  If a string (e.g. ``"Set2"``), generate colors
+            via ``get_color_palette``.  If a list of color strings, use them
+            directly (cycled if fewer than needed).
+    """
+    n = len(data_columns)
+
+    if palette is not None:
+        if isinstance(palette, list):
+            return [palette[i % len(palette)] for i in range(n)]
+        return get_color_palette(n, palette)
+
+    # --- default: align adata.uns colors ---
+    set_colors_for_categorical_obs(adata, key)
+    all_colors = list(adata.uns[f"{key}_colors"])
+    cat_list = _get_categories(adata, key)
+
+    if len(all_colors) < len(cat_list):
+        all_colors = get_color_palette(len(cat_list))
+
+    color_map = dict(zip(cat_list, all_colors))
+    return [
+        color_map.get(col, all_colors[i % len(all_colors)])
+        for i, col in enumerate(data_columns)
+    ]
+
+
+def _prepare_pivot(adata: AnnData, groupby: List[str]):
+    """Build pivot table from two groupby keys.  Returns (pivot_df, group_names, categories, data_array)."""
+    outer_group, inner_group = groupby
+    df = adata.obs.value_counts(groupby).reset_index(name='count')
+    pivot_df = df.pivot(
+        index=outer_group, columns=inner_group, values='count'
+    ).fillna(0)
+    return (
+        pivot_df,
+        pivot_df.index.tolist(),
+        pivot_df.columns.tolist(),
+        pivot_df.to_numpy().T,
+    )
+
+
+# ---------------------------------------------------------------------------
+#  Public API
+# ---------------------------------------------------------------------------
+
 def cell_composition_plot(
     adata: AnnData,
     groupby: Union[str, List[str]],
     plot_type: str = 'count',
-    color: Optional[str] = None,
+    palette: Optional[Union[str, List[str]]] = None,
     swap_axes: bool = False,
     percentage: bool = False,
     spines_linewidth: float = 1.5,
@@ -41,6 +152,7 @@ def cell_composition_plot(
     show: bool = True,
     save: Optional[str] = None,
     return_fig: bool = False,
+    ax: Optional[Axes] = None,
     **kwargs
 ) -> Optional[plt.Figure]:
     """
@@ -49,16 +161,19 @@ def cell_composition_plot(
     Parameters:
         adata: AnnData object
         groupby: Key(s) in adata.obs to group cells by
-            - For 'count' plot: single groupby key
+            - For 'count' plot: single key or list of two keys
+              [outer_group, inner_group] for stacked bars
             - For 'stacked' plot: list of two keys [outer_group, inner_group]
             - For 'flow' plot: list of two keys [outer_group, inner_group]
         plot_type: Type of plot to create
             - 'count': Bar plot of cell counts per group
             - 'stacked': Stacked bar plot showing proportions (no flow lines)
             - 'flow': Flow-stacked bar plot showing proportions with flow lines
-        color: Optional second grouping variable for stacked bars (only for 'count')
+        palette: Color palette. If None, use colors from adata.uns; if a string
+            (e.g. ``"Set2"``, ``"tab10"``), generate colors from that colormap;
+            if a list, use those colors directly (cycled if needed).
         swap_axes: Whether to swap X and Y axes (horizontal bar plot, default: False)
-        percentage: Whether to show percentage instead of counts (only for 'count' with color)
+        percentage: Whether to show percentage instead of counts (only for 'count')
         spines_linewidth: Line width for spines (default: 1.5)
         tick_width: Width of tick marks (default: 1.5)
         tick_labelsize: Font size for tick labels (default: 14)
@@ -70,7 +185,9 @@ def cell_composition_plot(
         show: Whether to show plot
         save: Filename to save plot
         return_fig: Whether to return figure
-        **kwargs: Additional arguments (figsize, colors, etc.)
+        ax: Pre-existing axes for plotting. If provided, the plot will be drawn on
+            this axes and `show`, `save`, `return_fig` will be ignored.
+        **kwargs: Additional arguments (figsize, etc.)
         
     Returns:
         Figure if return_fig=True, else None
@@ -81,85 +198,71 @@ def cell_composition_plot(
         >>> # Cell count bar plot
         >>> pys.pl.cell_composition_plot(adata, groupby='clusters', plot_type='count')
         >>> 
-        >>> # Horizontal bar plot
-        >>> pys.pl.cell_composition_plot(adata, groupby='clusters', plot_type='count', swap_axes=True)
+        >>> # Stacked count bar plot
+        >>> pys.pl.cell_composition_plot(adata, groupby=['group', 'clusters'], plot_type='count')
         >>> 
-        >>> # Stacked bar plot (no flow lines)
-        >>> pys.pl.cell_composition_plot(adata, groupby=['groups', 'clusters'], plot_type='stacked')
+        >>> # With custom palette
+        >>> pys.pl.cell_composition_plot(adata, groupby='clusters', plot_type='count', palette='Set2')
+        >>> 
+        >>> # Stacked proportion plot
+        >>> pys.pl.cell_composition_plot(adata, groupby=['group', 'clusters'], plot_type='stacked')
         >>> 
         >>> # Flow-stacked bar plot
-        >>> pys.pl.cell_composition_plot(adata, groupby=['groups', 'clusters'], plot_type='flow')
+        >>> pys.pl.cell_composition_plot(adata, groupby=['group', 'clusters'], plot_type='flow')
     """
     validate_anndata(adata)
     
     if plot_type == 'count':
         if isinstance(groupby, list):
-            groupby = groupby[0]
+            if len(groupby) != 2:
+                raise ValueError(
+                    "groupby must be a list of two keys [outer, inner] "
+                    "for stacked count plot"
+                )
+            return _stacked_barplot(
+                adata=adata, groupby=groupby, palette=palette,
+                percentage=percentage,
+                spines_linewidth=spines_linewidth, tick_width=tick_width,
+                tick_labelsize=tick_labelsize,
+                show=show, save=save, return_fig=return_fig, ax=ax, **kwargs,
+            )
         return _cell_count_barplot(
-            adata=adata,
-            groupby=groupby,
-            color=color,
-            swap_axes=swap_axes,
-            percentage=percentage,
-            spines_linewidth=spines_linewidth,
-            tick_width=tick_width,
-            tick_labelsize=tick_labelsize,
-            value_labelsize=value_labelsize,
-            show=show,
-            save=save,
-            return_fig=return_fig,
-            **kwargs
+            adata=adata, groupby=groupby, palette=palette,
+            swap_axes=swap_axes, percentage=percentage,
+            spines_linewidth=spines_linewidth, tick_width=tick_width,
+            tick_labelsize=tick_labelsize, value_labelsize=value_labelsize,
+            show=show, save=save, return_fig=return_fig, ax=ax, **kwargs,
         )
     elif plot_type == 'stacked':
         return _stacked_proportion_barplot(
-            adata=adata,
-            groupby=groupby,
-            spines_linewidth=spines_linewidth,
-            tick_width=tick_width,
+            adata=adata, groupby=groupby, palette=palette,
+            spines_linewidth=spines_linewidth, tick_width=tick_width,
             tick_labelsize=tick_labelsize,
-            show=show,
-            save=save,
-            return_fig=return_fig,
-            **kwargs
+            show=show, save=save, return_fig=return_fig, ax=ax, **kwargs,
         )
     elif plot_type == 'flow':
         return _flow_stacked_barplot(
-            adata=adata,
-            groupby=groupby,
-            smooth=smooth,
-            flow_alpha=flow_alpha,
-            spacing=spacing,
+            adata=adata, groupby=groupby, palette=palette,
+            smooth=smooth, flow_alpha=flow_alpha, spacing=spacing,
             curvature=curvature,
-            spines_linewidth=spines_linewidth,
-            tick_width=tick_width,
+            spines_linewidth=spines_linewidth, tick_width=tick_width,
             tick_labelsize=tick_labelsize,
-            show=show,
-            save=save,
-            return_fig=return_fig,
-            **kwargs
+            show=show, save=save, return_fig=return_fig, ax=ax, **kwargs,
         )
     else:
-        raise ValueError(f"Unknown plot_type: {plot_type}. Must be 'count', 'stacked', or 'flow'.")
+        raise ValueError(
+            f"Unknown plot_type: {plot_type}. Must be 'count', 'stacked', or 'flow'."
+        )
 
 
-def _get_text_color(bg_color):
-    """
-    Calculate text color based on background luminance.
-    
-    Parameters:
-        bg_color: RGB color tuple (r, g, b) with values 0-1
-    
-    Returns:
-        'white' if background is dark, 'black' if background is light
-    """
-    luminance = 0.299 * bg_color[0] + 0.587 * bg_color[1] + 0.114 * bg_color[2]
-    return 'white' if luminance < 0.5 else 'black'
-
+# ---------------------------------------------------------------------------
+#  Internal plot implementations
+# ---------------------------------------------------------------------------
 
 def _cell_count_barplot(
     adata: AnnData,
     groupby: str,
-    color: Optional[str] = None,
+    palette: Optional[Union[str, List[str]]] = None,
     swap_axes: bool = False,
     percentage: bool = False,
     spines_linewidth: float = 1.5,
@@ -169,268 +272,101 @@ def _cell_count_barplot(
     show: bool = True,
     save: Optional[str] = None,
     return_fig: bool = False,
+    ax: Optional[Axes] = None,
     **kwargs
 ) -> Optional[plt.Figure]:
-    """
-    Create bar plot for cell counts.
-    """
+    """Create bar plot for cell counts."""
     if groupby not in adata.obs.columns:
         raise ValueError(f"'{groupby}' not found in adata.obs")
     
-    if color is None:
-        counts = adata.obs[groupby].value_counts().sort_index()
+    own_fig = ax is None
+
+    cat_order = _get_categories(adata, groupby)
+    colors = _align_colors(adata, groupby, cat_order, palette=palette)
+    counts = adata.obs[groupby].value_counts().reindex(cat_order).fillna(0)
+    if percentage:
+        counts = counts / counts.sum() * 100
+    
+    total_cells = int(counts.sum())
+
+    if swap_axes:
+        figsize = kwargs.pop('figsize', (7, 6))
+        fig, ax = _setup_ax(ax, figsize, own_fig)
         
-        if percentage:
-            counts = counts / counts.sum() * 100
-        
-        set_colors_for_categorical_obs(adata, groupby)
-        colors = adata.uns[f"{groupby}_colors"]
-        
-        if swap_axes:
-            figsize = kwargs.pop('figsize', (7, 6))
-            fig, ax = plt.subplots(figsize=figsize, dpi=settings.figure_dpi)
-            
-            y_pos = np.arange(len(counts))
-            bars = ax.barh(
-                y=counts.index.astype(str),
-                width=counts.values,
-                color=colors,
-                edgecolor='black',
-                linewidth=0.5
-            )
-            
-            ax.set_ylabel('Sample Names', fontsize=tick_labelsize)
-            ax.set_xlabel('Cell Numbers', fontsize=tick_labelsize)
-            
-            max_count = max(counts)
-            ax.set_xlim(0, max_count * 1.1)
-            
-            total_cells = sum(adata.obs[groupby].value_counts())
-            ax.set_title(f'Cell Count\n(Total N = {int(total_cells)})', fontsize=tick_labelsize)
-            
-            ax.set_yticks(y_pos)
-            ax.set_yticklabels(counts.index.astype(str))
-            
-            for i, (bar, color) in enumerate(zip(bars, colors)):
-                width = bar.get_width()
-                if isinstance(color, (list, tuple, np.ndarray)):
-                    text_color = _get_text_color(color[:3])
-                else:
-                    text_color = 'white'
-                
-                ax.text(
-                    width - width / 1.5,
-                    bar.get_y() + bar.get_height() / 2,
-                    str(int(width)) if not percentage else f'{width:.1f}',
-                    color=text_color,
-                    ha='left',
-                    va='center',
-                    fontsize=value_labelsize
-                )
-            
-            for spine in ax.spines.values():
-                spine.set_linewidth(spines_linewidth)
-            
-            ax.tick_params(
-                axis='both',
-                which='major',
-                width=tick_width,
-                labelsize=tick_labelsize,
-                labelcolor='black'
-            )
-            
-            ax.grid(False)
-            
-        else:
-            figsize = kwargs.pop('figsize', (4, 4))
-            fig, ax = plt.subplots(figsize=figsize, dpi=settings.figure_dpi)
-            
-            bars = ax.bar(
-                x=counts.index.astype(str),
-                height=counts.values,
-                color=colors,
-                edgecolor='black',
-                linewidth=0.5
-            )
-            
-            ax.set_xlabel('Cell Type', fontsize=tick_labelsize)
-            ax.set_ylabel('Percentage (%)' if percentage else 'Cell Count', fontsize=tick_labelsize)
-            
-            max_count = max(counts)
-            ax.set_ylim(0, round(max_count + 0.1 * max_count))
-            
-            total_cells = sum(adata.obs[groupby].value_counts())
-            ax.set_title(f"Total Cell Number (N = {int(total_cells)})", fontsize=tick_labelsize)
-            
-            ax.set_xticks(range(len(counts)))
-            ax.set_xticklabels(
-                counts.index.astype(str),
-                rotation=45,
-                ha='right',
-                rotation_mode='anchor'
-            )
-            
-            for bar in bars:
-                height = bar.get_height()
-                ax.text(
-                    bar.get_x() + bar.get_width() / 2,
-                    height,
-                    f'{height:.1f}' if percentage else int(height),
-                    fontsize=value_labelsize,
-                    ha='center',
-                    va='bottom'
-                )
-            
-            for spine in ax.spines.values():
-                spine.set_linewidth(spines_linewidth)
-            
-            ax.tick_params(
-                axis='both',
-                which='major',
-                width=tick_width,
-                labelsize=tick_labelsize,
-                labelcolor='black'
-            )
-            
-            ax.grid(False)
-        
-    else:
-        return _stacked_barplot(
-            adata=adata,
-            groupby=groupby,
-            color=color,
-            swap_axes=swap_axes,
-            percentage=percentage,
-            spines_linewidth=spines_linewidth,
-            tick_width=tick_width,
-            tick_labelsize=tick_labelsize,
-            value_labelsize=value_labelsize,
-            show=show,
-            save=save,
-            return_fig=return_fig,
-            **kwargs
+        y_pos = np.arange(len(counts))
+        bars = ax.barh(
+            y=counts.index.astype(str), width=counts.values,
+            color=colors, edgecolor='black', linewidth=0.5,
         )
-    
-    if save is not None:
-        save_figure(fig, save)
-    
-    if return_fig:
-        return fig
-    elif show:
-        plt.tight_layout()
-        plt.show()
-        return None
+        ax.set_ylabel('Sample Names', fontsize=tick_labelsize)
+        ax.set_xlabel('Cell Numbers', fontsize=tick_labelsize)
+        ax.set_xlim(0, max(counts) * 1.1)
+        ax.set_title(f'Cell Count\n(Total N = {total_cells})', fontsize=tick_labelsize)
+        ax.set_yticks(y_pos)
+        ax.set_yticklabels(counts.index.astype(str))
+        
+        for bar, clr in zip(bars, colors):
+            width = bar.get_width()
+            ax.text(
+                width - width / 1.5,
+                bar.get_y() + bar.get_height() / 2,
+                str(int(width)) if not percentage else f'{width:.1f}',
+                color=_get_text_color(clr), ha='left', va='center',
+                fontsize=value_labelsize,
+            )
     else:
-        return fig
+        figsize = kwargs.pop('figsize', (4, 4))
+        fig, ax = _setup_ax(ax, figsize, own_fig)
+        
+        bars = ax.bar(
+            x=counts.index.astype(str), height=counts.values,
+            color=colors, edgecolor='black', linewidth=0.5,
+        )
+        ax.set_xlabel('Cell Type', fontsize=tick_labelsize)
+        ax.set_ylabel(
+            'Percentage (%)' if percentage else 'Cell Count',
+            fontsize=tick_labelsize,
+        )
+        max_count = max(counts)
+        ax.set_ylim(0, round(max_count + 0.1 * max_count))
+        ax.set_title(
+            f"Total Cell Number (N = {total_cells})",
+            fontsize=tick_labelsize,
+        )
+        ax.set_xticks(range(len(counts)))
+        ax.set_xticklabels(
+            counts.index.astype(str), rotation=45,
+            ha='right', rotation_mode='anchor',
+        )
+        for bar in bars:
+            height = bar.get_height()
+            ax.text(
+                bar.get_x() + bar.get_width() / 2, height,
+                f'{height:.1f}' if percentage else int(height),
+                fontsize=value_labelsize, ha='center', va='bottom',
+            )
+    
+    _style_ax(ax, spines_linewidth, tick_width, tick_labelsize)
+    return _finish_fig(fig, own_fig, show, save, return_fig)
 
 
 def _stacked_barplot(
     adata: AnnData,
-    groupby: str,
-    color: str,
-    swap_axes: bool = False,
+    groupby: List[str],
+    palette: Optional[Union[str, List[str]]] = None,
     percentage: bool = False,
     spines_linewidth: float = 1.5,
     tick_width: float = 1.5,
     tick_labelsize: int = 14,
-    value_labelsize: int = 10,
     show: bool = True,
     save: Optional[str] = None,
     return_fig: bool = False,
+    ax: Optional[Axes] = None,
     **kwargs
 ) -> Optional[plt.Figure]:
-    """
-    Create stacked bar plot for cell counts.
-    """
-    if groupby not in adata.obs.columns:
-        raise ValueError(f"'{groupby}' not found in adata.obs")
-    if color not in adata.obs.columns:
-        raise ValueError(f"'{color}' not found in adata.obs")
-    
-    crosstab = pd.crosstab(adata.obs[groupby], adata.obs[color])
-    
-    if percentage:
-        crosstab = crosstab.div(crosstab.sum(axis=1), axis=0) * 100
-    
-    set_colors_for_categorical_obs(adata, color)
-    colors = adata.uns[f"{color}_colors"]
-    
-    figsize = kwargs.pop('figsize', (6, 4))
-    fig, ax = plt.subplots(figsize=figsize, dpi=settings.figure_dpi)
-    
-    x = range(len(crosstab))
-    bottom = np.zeros(len(crosstab))
-    
-    for i, col in enumerate(crosstab.columns):
-        ax.bar(
-            x,
-            crosstab[col],
-            bottom=bottom,
-            label=str(col),
-            color=colors[i % len(colors)],
-            edgecolor='black',
-            linewidth=0.5
-        )
-        bottom += crosstab[col].values
-    
-    ax.set_xlabel(groupby, fontsize=tick_labelsize)
-    ax.set_ylabel('Percentage (%)' if percentage else 'Cell Count', fontsize=tick_labelsize)
-    
-    total_cells = crosstab.sum().sum()
-    ax.set_title(f"Total Cell Number (N = {int(total_cells)})", fontsize=tick_labelsize)
-    
-    ax.set_xticks(x)
-    ax.set_xticklabels(
-        crosstab.index.astype(str),
-        rotation=45,
-        ha='right',
-        rotation_mode='anchor'
-    )
-    
-    ax.legend(title=color, bbox_to_anchor=(1.05, 1), loc='upper left')
-    
-    for spine in ax.spines.values():
-        spine.set_linewidth(spines_linewidth)
-    
-    ax.tick_params(
-        axis='both',
-        which='major',
-        width=tick_width,
-        labelsize=tick_labelsize,
-        labelcolor='black'
-    )
-    
-    ax.grid(False)
-    
-    if save is not None:
-        save_figure(fig, save)
-    
-    if return_fig:
-        return fig
-    elif show:
-        plt.tight_layout()
-        plt.show()
-        return None
-    else:
-        return fig
-
-
-def _stacked_proportion_barplot(
-    adata: AnnData,
-    groupby: List[str],
-    spines_linewidth: float = 1.5,
-    tick_width: float = 1.5,
-    tick_labelsize: int = 14,
-    show: bool = True,
-    save: Optional[str] = None,
-    return_fig: bool = False,
-    **kwargs
-) -> Optional[plt.Figure]:
-    """
-    Create stacked bar plot showing proportions across groups (no flow lines).
-    """
+    """Create stacked bar plot for cell counts."""
     if not isinstance(groupby, list) or len(groupby) != 2:
-        raise ValueError("groupby must be a list of two keys for stacked plot")
+        raise ValueError("groupby must be a list of two keys for stacked count plot")
     
     outer_group, inner_group = groupby
     
@@ -439,19 +375,75 @@ def _stacked_proportion_barplot(
     if inner_group not in adata.obs.columns:
         raise ValueError(f"'{inner_group}' not found in adata.obs")
     
-    df = adata.obs.value_counts(groupby).reset_index(name='count')
+    own_fig = ax is None
     
-    pivot_df = df.pivot(index=outer_group, columns=inner_group, values='count').fillna(0)
+    crosstab = pd.crosstab(adata.obs[outer_group], adata.obs[inner_group])
+    if percentage:
+        crosstab = crosstab.div(crosstab.sum(axis=1), axis=0) * 100
     
-    group_names = pivot_df.index.tolist()
-    categories = pivot_df.columns.tolist()
-    data_array = pivot_df.to_numpy().T
+    colors = _align_colors(adata, inner_group, crosstab.columns, palette=palette)
     
-    set_colors_for_categorical_obs(adata, inner_group)
-    colors = adata.uns[f"{inner_group}_colors"]
+    figsize = kwargs.pop('figsize', (6, 4))
+    fig, ax = _setup_ax(ax, figsize, own_fig)
     
-    if len(colors) < len(categories):
-        colors = plt.cm.get_cmap('tab20')(np.linspace(0, 1, len(categories)))
+    x = range(len(crosstab))
+    bottom = np.zeros(len(crosstab))
+    
+    for i, col in enumerate(crosstab.columns):
+        ax.bar(
+            x, crosstab[col], bottom=bottom,
+            label=str(col), color=colors[i % len(colors)],
+            edgecolor='black', linewidth=0.5,
+        )
+        bottom += crosstab[col].values
+    
+    ax.set_xlabel(outer_group, fontsize=tick_labelsize)
+    ax.set_ylabel(
+        'Percentage (%)' if percentage else 'Cell Count',
+        fontsize=tick_labelsize,
+    )
+    ax.set_title(
+        f"Total Cell Number (N = {int(crosstab.sum().sum())})",
+        fontsize=tick_labelsize,
+    )
+    ax.set_xticks(x)
+    ax.set_xticklabels(
+        crosstab.index.astype(str), rotation=45,
+        ha='right', rotation_mode='anchor',
+    )
+    ax.legend(title=inner_group, bbox_to_anchor=(1.05, 1), loc='upper left')
+    
+    _style_ax(ax, spines_linewidth, tick_width, tick_labelsize)
+    return _finish_fig(fig, own_fig, show, save, return_fig)
+
+
+def _stacked_proportion_barplot(
+    adata: AnnData,
+    groupby: List[str],
+    palette: Optional[Union[str, List[str]]] = None,
+    spines_linewidth: float = 1.5,
+    tick_width: float = 1.5,
+    tick_labelsize: int = 14,
+    show: bool = True,
+    save: Optional[str] = None,
+    return_fig: bool = False,
+    ax: Optional[Axes] = None,
+    **kwargs
+) -> Optional[plt.Figure]:
+    """Create stacked bar plot showing proportions across groups (no flow lines)."""
+    if not isinstance(groupby, list) or len(groupby) != 2:
+        raise ValueError("groupby must be a list of two keys for stacked plot")
+    
+    own_fig = ax is None
+    outer_group, inner_group = groupby
+    
+    if outer_group not in adata.obs.columns:
+        raise ValueError(f"'{outer_group}' not found in adata.obs")
+    if inner_group not in adata.obs.columns:
+        raise ValueError(f"'{inner_group}' not found in adata.obs")
+    
+    _, group_names, categories, data_array = _prepare_pivot(adata, groupby)
+    colors = _align_colors(adata, inner_group, categories, palette=palette)
     
     data_perc = data_array / data_array.sum(axis=0) * 100
     n_groups = data_perc.shape[1]
@@ -460,67 +452,36 @@ def _stacked_proportion_barplot(
     bottoms = np.zeros(n_groups)
     
     figsize = kwargs.pop('figsize', (8, 6))
-    fig, ax = plt.subplots(figsize=figsize, dpi=settings.figure_dpi)
+    fig, ax = _setup_ax(ax, figsize, own_fig)
     
     for i in range(len(categories)):
-        y_vals = data_perc[i]
-        
         ax.bar(
-            x, y_vals, bar_width,
-            bottom=bottoms,
-            color=colors[i],
-            label=categories[i],
-            edgecolor='black',
-            linewidth=1.5
+            x, data_perc[i], bar_width, bottom=bottoms,
+            color=colors[i], label=categories[i],
+            edgecolor='black', linewidth=1.5,
         )
-        
-        bottoms += y_vals
+        bottoms += data_perc[i]
     
     ax.set_xticks(x)
     ax.set_xticklabels(group_names)
     ax.set_ylabel('Fractions (%)', fontsize=tick_labelsize)
     ax.set_ylim(0, 105)
     
-    for spine in ax.spines.values():
-        spine.set_linewidth(spines_linewidth)
-    
     ax.legend(
-        title='',
-        frameon=False,
-        bbox_to_anchor=(1.05, 0.5),
-        loc='center left',
-        fontsize=12,
-        handlelength=1.5,
-        handleheight=1.5
+        title='', frameon=False,
+        bbox_to_anchor=(1.05, 0.5), loc='center left',
+        fontsize=12, handlelength=0.7, handleheight=0.7,
     )
-    ax.grid(False)
-    
-    ax.tick_params(
-        axis='both',
-        which='major',
-        width=tick_width,
-        labelsize=tick_labelsize,
-        labelcolor='black'
-    )
-    
+    _style_ax(ax, spines_linewidth, tick_width, tick_labelsize)
     plt.setp(ax.get_xticklabels(), rotation=45, ha='right', rotation_mode='anchor')
     
-    if save is not None:
-        save_figure(fig, save)
-    
-    if return_fig:
-        return fig
-    elif show:
-        plt.tight_layout()
-        plt.show()
-        return None
-    else:
-        return fig
+    return _finish_fig(fig, own_fig, show, save, return_fig)
 
 
 def _flow_stacked_barplot(
     adata: AnnData,
     groupby: List[str],
+    palette: Optional[Union[str, List[str]]] = None,
     smooth: bool = True,
     flow_alpha: float = 0.3,
     spacing: float = 1.2,
@@ -531,14 +492,14 @@ def _flow_stacked_barplot(
     show: bool = True,
     save: Optional[str] = None,
     return_fig: bool = False,
+    ax: Optional[Axes] = None,
     **kwargs
 ) -> Optional[plt.Figure]:
-    """
-    Create flow-stacked bar plot showing proportions across groups.
-    """
+    """Create flow-stacked bar plot showing proportions across groups."""
     if not isinstance(groupby, list) or len(groupby) != 2:
         raise ValueError("groupby must be a list of two keys for flow plot")
     
+    own_fig = ax is None
     outer_group, inner_group = groupby
     
     if outer_group not in adata.obs.columns:
@@ -546,19 +507,8 @@ def _flow_stacked_barplot(
     if inner_group not in adata.obs.columns:
         raise ValueError(f"'{inner_group}' not found in adata.obs")
     
-    df = adata.obs.value_counts(groupby).reset_index(name='count')
-    
-    pivot_df = df.pivot(index=outer_group, columns=inner_group, values='count').fillna(0)
-    
-    group_names = pivot_df.index.tolist()
-    categories = pivot_df.columns.tolist()
-    data_array = pivot_df.to_numpy().T
-    
-    set_colors_for_categorical_obs(adata, inner_group)
-    colors = adata.uns[f"{inner_group}_colors"]
-    
-    if len(colors) < len(categories):
-        colors = plt.cm.get_cmap('tab20')(np.linspace(0, 1, len(categories)))
+    _, group_names, categories, data_array = _prepare_pivot(adata, groupby)
+    colors = _align_colors(adata, inner_group, categories, palette=palette)
     
     data_perc = data_array / data_array.sum(axis=0) * 100
     n_cats, n_groups = data_perc.shape
@@ -567,40 +517,35 @@ def _flow_stacked_barplot(
     bottoms = np.zeros(n_groups)
     
     figsize = kwargs.pop('figsize', (10, 6))
-    fig, ax = plt.subplots(figsize=figsize, dpi=settings.figure_dpi)
+    fig, ax = _setup_ax(ax, figsize, own_fig)
     
     for i in range(n_cats):
         y_vals = data_perc[i]
         
         ax.bar(
-            x, y_vals, bar_width,
-            bottom=bottoms,
-            color=colors[i],
-            label=categories[i],
-            edgecolor='black',
-            linewidth=1.5,
-            zorder=3
+            x, y_vals, bar_width, bottom=bottoms,
+            color=colors[i], label=categories[i],
+            edgecolor='black', linewidth=1.5, zorder=3,
         )
         
         for j in range(n_groups - 1):
-            x_range = np.linspace(x[j] + bar_width/2, x[j+1] - bar_width/2, 50 if smooth else 2)
-            
+            x_range = np.linspace(
+                x[j] + bar_width / 2, x[j + 1] - bar_width / 2,
+                50 if smooth else 2,
+            )
             if smooth:
                 s = 1 / (1 + np.exp(-curvature * (np.linspace(0, 1, 50) - 0.5)))
                 weight = (s - s[0]) / (s[-1] - s[0])
             else:
                 weight = np.array([0, 1])
             
-            y_bot = bottoms[j] + (bottoms[j+1] - bottoms[j]) * weight
-            y_top = y_bot + y_vals[j] + (y_vals[j+1] - y_vals[j]) * weight
+            y_bot = bottoms[j] + (bottoms[j + 1] - bottoms[j]) * weight
+            y_top = y_bot + y_vals[j] + (y_vals[j + 1] - y_vals[j]) * weight
             
             ax.fill_between(
                 x_range, y_bot, y_top,
-                color=colors[i],
-                alpha=flow_alpha,
-                edgecolor=colors[i],
-                linewidth=1.5,
-                zorder=2
+                color=colors[i], alpha=flow_alpha,
+                edgecolor=colors[i], linewidth=1.5, zorder=2,
             )
         
         bottoms += y_vals
@@ -610,47 +555,25 @@ def _flow_stacked_barplot(
     ax.set_ylabel('Fractions (%)', fontsize=tick_labelsize)
     ax.set_ylim(-2, 102)
     
-    for spine in ax.spines.values():
-        spine.set_linewidth(spines_linewidth)
-    
     ax.legend(
-        title='',
-        frameon=False,
-        bbox_to_anchor=(1.05, 0.5),
-        loc='center left',
-        fontsize=12,
-        handlelength=1.5,
-        handleheight=1.5
+        title='', frameon=False,
+        bbox_to_anchor=(1.05, 0.5), loc='center left',
+        fontsize=12, handlelength=0.7, handleheight=0.7,
     )
-    ax.grid(False)
-    
-    ax.tick_params(
-        axis='both',
-        which='major',
-        width=tick_width,
-        labelsize=tick_labelsize,
-        labelcolor='black'
-    )
-    
+    _style_ax(ax, spines_linewidth, tick_width, tick_labelsize)
     plt.setp(ax.get_xticklabels(), rotation=45, ha='right', rotation_mode='anchor')
     
-    if save is not None:
-        save_figure(fig, save)
-    
-    if return_fig:
-        return fig
-    elif show:
-        plt.tight_layout()
-        plt.show()
-        return None
-    else:
-        return fig
+    return _finish_fig(fig, own_fig, show, save, return_fig)
 
+
+# ---------------------------------------------------------------------------
+#  Convenience wrappers
+# ---------------------------------------------------------------------------
 
 def barplot(
     adata: AnnData,
     groupby: str,
-    color: Optional[str] = None,
+    palette: Optional[Union[str, List[str]]] = None,
     swap_axes: bool = False,
     percentage: bool = False,
     spines_linewidth: float = 1.5,
@@ -660,35 +583,23 @@ def barplot(
     show: bool = True,
     save: Optional[str] = None,
     return_fig: bool = False,
+    ax: Optional[Axes] = None,
     **kwargs
 ) -> Optional[plt.Figure]:
-    """
-    Create bar plot for cell counts (wrapper for cell_composition_plot).
-    
-    This is a convenience wrapper for cell_composition_plot with plot_type='count'.
-    """
+    """Create bar plot for cell counts (wrapper for cell_composition_plot)."""
     return cell_composition_plot(
-        adata=adata,
-        groupby=groupby,
-        plot_type='count',
-        color=color,
-        swap_axes=swap_axes,
-        percentage=percentage,
-        spines_linewidth=spines_linewidth,
-        tick_width=tick_width,
-        tick_labelsize=tick_labelsize,
-        value_labelsize=value_labelsize,
-        show=show,
-        save=save,
-        return_fig=return_fig,
-        **kwargs
+        adata=adata, groupby=groupby, plot_type='count',
+        palette=palette, swap_axes=swap_axes, percentage=percentage,
+        spines_linewidth=spines_linewidth, tick_width=tick_width,
+        tick_labelsize=tick_labelsize, value_labelsize=value_labelsize,
+        show=show, save=save, return_fig=return_fig, ax=ax, **kwargs,
     )
 
 
 def stacked_barplot(
     adata: AnnData,
-    groupby: str,
-    color: str,
+    groupby: List[str],
+    palette: Optional[Union[str, List[str]]] = None,
     swap_axes: bool = False,
     percentage: bool = False,
     spines_linewidth: float = 1.5,
@@ -698,26 +609,14 @@ def stacked_barplot(
     show: bool = True,
     save: Optional[str] = None,
     return_fig: bool = False,
+    ax: Optional[Axes] = None,
     **kwargs
 ) -> Optional[plt.Figure]:
-    """
-    Create stacked bar plot for cell counts (wrapper for cell_composition_plot).
-    
-    This is a convenience wrapper for cell_composition_plot with plot_type='count' and color parameter.
-    """
+    """Create stacked bar plot for cell counts (wrapper for cell_composition_plot)."""
     return cell_composition_plot(
-        adata=adata,
-        groupby=groupby,
-        plot_type='count',
-        color=color,
-        swap_axes=swap_axes,
-        percentage=percentage,
-        spines_linewidth=spines_linewidth,
-        tick_width=tick_width,
-        tick_labelsize=tick_labelsize,
-        value_labelsize=value_labelsize,
-        show=show,
-        save=save,
-        return_fig=return_fig,
-        **kwargs
+        adata=adata, groupby=groupby, plot_type='count',
+        palette=palette, swap_axes=swap_axes, percentage=percentage,
+        spines_linewidth=spines_linewidth, tick_width=tick_width,
+        tick_labelsize=tick_labelsize, value_labelsize=value_labelsize,
+        show=show, save=save, return_fig=return_fig, ax=ax, **kwargs,
     )
