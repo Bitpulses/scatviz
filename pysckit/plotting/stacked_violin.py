@@ -18,11 +18,12 @@ def stacked_violin(adata: AnnData,
                    show_box: bool=True,                 
                    swap_axes: bool=False, 
                    violin_color_by: str = "row",
-                   palette: Union[str, List[str], Dict[str, str]] = "Set3",
+                   palette: Union[str, List[str], Dict[str, str]] = "Set2",
                    bg_mode: Optional[str] = "row",      # "row", "column",  None
                    bg_alpha: Union[int, float] = 0.5,       
                    aspect: Union[int, float] = 3.0,
                    height: Union[int, float] = 1.5,
+                   figsize: Optional[tuple] = None,
                    fs: Union[int, float] = 11,
                    lw: Union[int, float] = 0.8,
                    pad: Union[int, float] = 5, 
@@ -63,6 +64,9 @@ def stacked_violin(adata: AnnData,
         Aspect ratio of each facet (width / height).
     height
         Height of each facet in inches.
+    figsize
+        Overall figure size as (width, height) in inches. If provided, overrides
+        `aspect` and `height`. Default is None (use aspect/height).
     fs
         Base font size for labels and ticks.
     lw
@@ -119,20 +123,23 @@ def stacked_violin(adata: AnnData,
     hue_col = actual_row if violin_color_by == "row" else actual_x
     g = sns.FacetGrid(df_melted, row=actual_row, hue=hue_col, 
                     palette=palette, aspect=aspect, height=height, sharey=False)
+    if figsize is not None:
+        g.figure.set_size_inches(figsize)
     x_order = list(unique_x)
 
     # 4. Plotting layers
     if only_boxplot:
-        g.map(sns.boxplot, actual_x, value_var, order=x_order, width=0.6, showfliers=False, linewidth=lw)
+        g.map(sns.boxplot, actual_x, value_var, order=x_order, width=0.6, showfliers=False, linewidth=lw, zorder=3)
     else:
-        g.map(sns.violinplot, actual_x, value_var, order=x_order, cut=0, inner=None, width=0.8)
+        g.map(sns.violinplot, actual_x, value_var, order=x_order, cut=0, inner=None, width=0.8,
+              edgecolor='black', linewidth=lw, zorder=2)
         if show_box:
             g.map(sns.boxplot, actual_x, value_var, order=x_order,
                   width=0.15, showfliers=False, color="white",
-                  boxprops={'edgecolor': 'black', 'facecolor': 'white', 'linewidth': lw},
-                  whiskerprops={'color': 'black', 'linewidth': lw},
-                  capprops={'color': 'black', 'linewidth': lw},
-                  medianprops={'color': 'black', 'linewidth': lw})
+                  boxprops={'edgecolor': 'black', 'facecolor': 'white', 'linewidth': lw, 'zorder': 3},
+                  whiskerprops={'color': 'black', 'linewidth': lw, 'zorder': 3},
+                  capprops={'color': 'black', 'linewidth': lw, 'zorder': 3},
+                  medianprops={'color': 'black', 'linewidth': lw, 'zorder': 3})
 
     g.set_titles("")
     g.set_axis_labels("", "")
