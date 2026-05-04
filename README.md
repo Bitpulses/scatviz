@@ -7,44 +7,10 @@
 
 ---
 
-## Table of Contents
-
-- [Overview](#overview)
-- [Key Features](#key-features)
-- [Installation](#installation)
-- [Quick Start](#quick-start)
-- [Module Overview](#module-overview)
-  - [Plotting Module (`pys.pl`)](#plotting-module-pyspl)
-  - [Tools Module (`pys.tl`)](#tools-module-pystl)
-  - [Utils Module (`pys.utils`)](#utils-module-pysutils)
-  - [Datasets Module (`pys.datasets`)](#datasets-module-pysdatasets)
-  - [Settings (`pys.settings`)](#settings-pyssettings)
-- [Visualization Gallery](#visualization-gallery)
-- [API Convention](#api-convention)
-- [Advanced Usage](#advanced-usage)
-  - [Class-based Plotting](#class-based-plotting)
-  - [Global Configuration](#global-configuration)
-  - [Customizing Plots](#customizing-plots)
-- [Examples](#examples)
-  - [Basic Workflow](#basic-workflow)
-  - [Differential Expression Analysis](#differential-expression-analysis)
-  - [Publication-Quality Figures](#publication-quality-figures)
-- [Comparison with Scanpy](#comparison-with-scanpy)
-- [Development](#development)
-- [Contributing](#contributing)
-- [License](#license)
-- [Citation](#citation)
-- [Support](#support)
-
----
-
 ## Overview
 
 PyScKit is a powerful and flexible Python package designed for analyzing and visualizing single-cell RNA sequencing (scRNA-seq) data. Built on top of [AnnData](https://anndata.readthedocs.io/) and compatible with [Scanpy](https://scanpy.readthedocs.io/), PyScKit provides:
 
-![](figures/multiple_gene_dimplot.png)
-
-- **15+ visualization types** for comprehensive single-cell data exploration
 - **Publication-quality figures** with enhanced aesthetics and customization
 - **Seamless integration** with existing scRNA-seq workflows
 - **Consistent API** following Scanpy conventions for easy adoption
@@ -81,12 +47,6 @@ Whether you're exploring cell clusters, analyzing differential expression, or cr
 ---
 
 ## Installation
-
-### From PyPI (Recommended)
-
-```bash
-pip install pysckit
-```
 
 ### From Source
 
@@ -125,28 +85,36 @@ PyScKit requires the following packages (automatically installed):
 import pysckit as pys
 import scanpy as sc
 
-# Load and preprocess data
-adata = sc.datasets.pbmc3k()
-sc.pp.filter_cells(adata, min_genes=200)
+# load example data
+adata = pys.datasets.load_example_data()
+
+# add group annotation
+adata.obs["group"] = np.random.choice(
+    [f"group_{i+1}" for i in range(6)],
+    size=adata.n_obs
+)
+
+# preprocess data
 sc.pp.normalize_total(adata, target_sum=1e4)
 sc.pp.log1p(adata)
-
-# Dimensionality reduction and clustering
-sc.pp.highly_variable_genes(adata, n_top_genes=2000)
-sc.tl.pca(adata)
-sc.pp.neighbors(adata)
-sc.tl.umap(adata)
-sc.tl.leiden(adata)
+adata
 
 # Visualize with PyScKit
-pys.pl.dimplot(adata, color='leiden', basis='umap')
-pys.pl.violin(adata, var_names=['CD4', 'CD8A'], groupby='leiden')
+pys.pl.dimplot(
+        adata,
+        figsize=(4, 3),
+        color='clusters',
+        basis='umap',
+        mini_axis=False,
+        frameon=False,
+        palette='Set2',
+        show_arrow=False,
+        show=False
+    )
 
-# Differential expression analysis
-markers = pys.tl.find_markers(adata, groupby='leiden')
-pys.pl.volcanoplot(markers)
+plt.savefig('../figures/umap_clusters.png', dpi=300, bbox_inches='tight')
+plt.show()
 ```
-
 ---
 
 ## Module Overview
@@ -157,7 +125,7 @@ PyScKit follows Scanpy's API convention with four main modules:
 
 Comprehensive visualization functions for single-cell data.
 
-#### Dimensionality Reduction
+#### 1. Dimensionality Reduction
 
 | Function | Description |
 |----------|-------------|
@@ -171,16 +139,78 @@ Comprehensive visualization functions for single-cell data.
 
 ```python
 # Basic usage
-pys.pl.dimplot(adata, color='leiden', basis='umap')
-
-# Split by sample
-pys.pl.dimplot(adata, color='cell_type', basis='umap', splitby='sample', ncol=3)
-
-# Without minimal axis style
-pys.pl.dimplot(adata, color='gene_expression', basis='umap', mini_axis=False)
+pys.pl.dimplot(
+        adata,
+        figsize=(4, 3),
+        color='clusters',
+        basis='umap',
+        mini_axis=False,
+        frameon=False,
+        palette='Set2',
+        show_arrow=False,
+        show=True)
 ```
+![](figures/umap_clusters.png)
 
-#### Gene Expression Visualization
+
+```python
+# mini_axis
+pys.pl.dimplot(
+        adata,
+        figsize=(4, 3),
+        color='clusters',
+        basis='umap',
+        mini_axis=True,
+         palette='Set2',
+        show_arrow=False,
+        show=True)
+
+```
+![](figures/umap_clusters_mini_axis.png)
+
+```python
+# mini_axis and show_arrow
+pys.pl.dimplot(
+        adata,
+        figsize=(4, 3),
+        color='clusters',
+        basis='umap',
+        mini_axis=True,
+         palette='Set2',
+        show_arrow=True,
+        show=True)
+
+```
+![](figures/umap_clusters_arrow.png)
+
+
+```python
+# Split by group
+pys.pl.dimplot(
+        adata,
+        color='clusters',
+        splitby='group',
+        figsize=(5, 3),
+        basis='umap',
+        palette='Set2',
+        ncol = 3,
+        mini_axis=True,
+        show_arrow=False,
+        show=True
+    )
+```
+![](figures/umap_clusters_splitby_group.png)
+
+
+```python
+# Without minimal axis style
+pys.pl.dimplot(adata, color='clusters', basis='umap', figsize=(3, 3), mini_axis=False,show=False)
+plt.savefig('../umap_clusters_raw.png', dpi=300, bbox_inches='tight')
+plt.show()
+```
+![](figures/umap_clusters_raw.png)
+
+#### 2. Gene Expression Visualization
 
 | Function | Description | Return Type |
 |----------|-------------|-------------|
@@ -281,7 +311,7 @@ pys.pl.tracksplot(
 )
 ```
 
-#### Differential Expression Visualization
+#### 3. Differential Expression Visualization
 
 | Function | Description | Return Type |
 |----------|-------------|-------------|
@@ -337,7 +367,7 @@ ddp = pys.pl.DegDiffPctPlot(
 ddp.make_figure()
 ```
 
-#### Advanced Visualizations
+#### 5. Advanced Visualizations
 
 | Function | Description | Return Type |
 |----------|-------------|-------------|
