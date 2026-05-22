@@ -228,7 +228,7 @@ Enhanced violin plots with boxplot overlay and gradient background.
 ```python
 pys.pl.violin(
     adata,
-    var_names=['CD4', 'CD8A', 'CD19'],
+    var_names=['Gcg', 'Pyy', 'Ttr'],
     groupby='leiden',
     add_boxplot=True,      # Overlay boxplots
     add_bgfill=True,       # Gradient background
@@ -237,6 +237,7 @@ pys.pl.violin(
     jitter=0.4
 )
 ```
+![](figures/multiple_genes_violin.png)
 
 ##### Heatmap
 
