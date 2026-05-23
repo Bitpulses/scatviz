@@ -228,7 +228,7 @@ Enhanced violin plots with boxplot overlay and gradient background.
 ```python
 pys.pl.violin(
     adata,
-    var_names=['Gcg', 'Pyy', 'Ttr'],
+    var_names=['Gcg','Pyy','Ttr','Iapp','Gnas','Rbp4','Slc38a5','Slc25a5','Tmem27','Pcsk1n'],
     groupby='leiden',
     add_boxplot=True,      # Overlay boxplots
     add_bgfill=True,       # Gradient background
@@ -244,46 +244,72 @@ pys.pl.violin(
 Gene expression heatmaps with optional dendrogram.
 
 ```python
-pys.pl.heatmap(
-    adata,
-    var_names=marker_genes,
-    groupby='leiden',
-    standard_scale='group',  # Standardize per group
-    cmap='RdBu_r',
-    dendrogram=True,
-    vmin=-2, vmax=2, vcenter=0
+
+hm = pys.pl.AnnotationHeatmap(
+    adata, 
+    genes=gene_list, 
+    groupby='clusters',
+    standard_scale='gene',
+    aggregate=None,
 )
+hm.add_column_annotation(columns=['clusters'])
+hm.add_row_annotation(gene_groups=gene_groups_series)
+
+hm.plot(
+    figsize=(8, 10),
+    row_cluster=False,
+    col_cluster=True,
+    col_dendrogram=True,
+    row_split=True,
+    row_split_gap=1,
+    col_split=2,
+    col_split_gap=1,
+    vmin=-2, vmax=2, center=0,
+    cmap='RdBu_r',
+    show_rownames=True,
+    row_names_side='left',
+    label="Scaled Expr",
+    show=True, 
+    return_fig=True
+)
+
 ```
+![](figures/Heatmap.png)
 
 ##### Dot Plot
 
 Dot plots showing mean expression (color) and cell fraction (size).
 
 ```python
-# Function-based
-pys.pl.dotplot(adata, var_names=genes, groupby='leiden')
-
-# Class-based (recommended for advanced usage)
-dp = pys.pl.DotPlot(adata, var_names=genes, groupby='leiden')
-dp.style(cmap='Blues', dot_max=100)
-dp.legend(show_size_legend=True)
-dp.make_figure()
+pys.pl.dotplot(adata,
+               var_names=top_markers['names'].tolist(),
+               groupby='clusters',
+               dot_shape='D',
+               standard_scale='var',
+               cmap='RdBu_r',
+               show=False,
+               figsize=(16, 4))
+plt.savefig('dotplot_top_markers.png', dpi=300, bbox_inches='tight')
+plt.show()
 ```
+![](figures/dotplot_top_markers.png)
 
 ##### Stacked Violin
 
 Compact stacked violin plots using seaborn FacetGrid.
 
 ```python
-g = pys.pl.stacked_violin(
-    adata,
-    keys=genes,
-    groupby='leiden',
-    violin_color_by='row',  # or 'column'
-    bg_mode='row',          # Background coloring mode
-    show_box=True
-)
+pys.pl.stacked_violin(adata, keys =gene_list[:9],bg_mode='row',bg_alpha=0.2,
+                      palette='tab10',
+                      groupby='clusters',swap_axes=False,figsize=(4,6))
+plt.savefig('multiple_genes_stacked_violin.png', dpi=300, bbox_inches='tight')
+plt.show()
+
 ```
+<div style="display: flex; justify-content: space-between;">
+  <img src="figures/multiple_genes_stacked_violin.png" width="45%">
+  <img src="figures/multiple_genes_stacked_boxplot.png" width="45%">
+</div>
 
 ##### Matrix Plot
 
@@ -382,19 +408,12 @@ Visualize cell type transitions between two categorical variables.
 
 ```python
 # Create Sankey plot
-sp = pys.pl.SankeyPlot(
-    adata,
-    left_col='timepoint_1',
-    right_col='timepoint_2',
-    flow_alpha=0.3,
-    bar_width=0.4
-)
-sp.style(title='Cell Type Transitions')
-sp.make_figure()
-
-# Using convenience function
-pys.pl.sankeyplot(adata, left_col='cluster', right_col='cell_type')
+pys.pl.sankeyplot(adata,left_col="group",right_col="clusters",show_flow_edge=True,show=False)
+plt.savefig('sankey_plot_group_to_clusters.png', dpi=300, bbox_inches='tight')
+plt.show()
 ```
+![](figures/sankey_plot_group_to_clusters.png)
+
 
 ##### Annotation Heatmap
 
