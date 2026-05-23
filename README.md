@@ -311,8 +311,21 @@ plt.show()
   <img src="figures/multiple_genes_stacked_boxplot.png" width="45%">
 </div>
 
-##### Matrix Plot
 
+##### Gene Eexpression Embedding 
+Visualize gene expression on dimensionality reduction embeddings.
+
+```python
+pys.pl.gene_density_plot(adata, genes=['Dbi', 'Cldn3'], 
+                    basis='umap', joint=True, only_jointed=False,
+                    score_method='geometric_mean', cmap='viridis',show=False)
+
+plt.savefig('gene_density_plot_geometric_mean.png', dpi=300, bbox_inches='tight')
+plt.show()  
+```
+![](figures/gene_density_plot_geometric_mean.png)
+
+##### Matrix Plot
 Compact matrix visualization of gene expression.
 
 ```python
