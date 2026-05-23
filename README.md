@@ -239,7 +239,7 @@ pys.pl.violin(
 ```
 ![](figures/multiple_genes_violin.png)
 
-##### Heatmap
+##### Annotation Heatmap
 
 Gene expression heatmaps with optional dendrogram.
 
@@ -413,41 +413,6 @@ plt.savefig('sankey_plot_group_to_clusters.png', dpi=300, bbox_inches='tight')
 plt.show()
 ```
 ![](figures/sankey_plot_group_to_clusters.png)
-
-
-##### Annotation Heatmap
-
-Publication-quality heatmaps with comprehensive annotations (requires `PyComplexHeatmap`).
-
-```python
-# Class-based approach
-hm = pys.pl.AnnotationHeatmap(
-    adata,
-    genes=marker_genes,
-    groupby='leiden',
-    standard_scale='gene',
-    aggregate='mean'
-)
-hm.add_column_annotation(columns=['leiden', 'S_score', 'G2M_score'])
-hm.add_row_annotation(gene_groups=gene_categories)
-hm.plot(
-    figsize=(10, 12),
-    row_cluster=False,
-    col_cluster=True,
-    row_split=True,
-    cmap='RdBu_r'
-)
-
-# Using convenience function
-pys.pl.annotation_heatmap(
-    adata,
-    genes=marker_genes,
-    groupby='leiden',
-    col_annotations=['leiden'],
-    standard_scale='gene',
-    aggregate='mean'
-)
-```
 
 ##### Cell Composition Plot
 
