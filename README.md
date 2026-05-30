@@ -56,12 +56,6 @@ cd PyScKit
 pip install -e .
 ```
 
-### Using UV
-
-```bash
-uv pip install pysckit
-```
-
 ### Dependencies
 
 PyScKit requires the following packages (automatically installed):
