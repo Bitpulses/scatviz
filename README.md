@@ -313,6 +313,15 @@ plt.show()
   <img src="figures/multiple_genes_stacked_boxplot.png" width="45%">
 </div>
 
+<table>
+  <tr>
+    <td align="center"><img src="figures/multiple_genes_stacked_violin.png" width="400"><br>Violin Plot</td>
+    <td align="center"><img src="figures/multiple_genes_stacked_boxplot.png" width="400"><br>Boxplot</td>
+  </tr>
+</table>
+
+
+
 
 ##### Gene Eexpression Embedding 
 Visualize gene expression on dimensionality reduction embeddings.
