@@ -133,6 +133,7 @@ Comprehensive visualization functions for single-cell data.
 
 ```python
 # Basic usage
+## Fig1
 pys.pl.dimplot(
         adata,
         figsize=(4, 3),
@@ -144,11 +145,10 @@ pys.pl.dimplot(
         show_arrow=False,
         show=True)
 ```
-![](figures/umap_clusters.png)
-
 
 ```python
 # mini_axis
+## fig2
 pys.pl.dimplot(
         adata,
         figsize=(4, 3),
@@ -160,10 +160,10 @@ pys.pl.dimplot(
         show=True)
 
 ```
-![](figures/umap_clusters_mini_axis.png)
 
 ```python
 # mini_axis and show_arrow
+## fig3
 pys.pl.dimplot(
         adata,
         figsize=(4, 3),
@@ -175,7 +175,24 @@ pys.pl.dimplot(
         show=True)
 
 ```
-![](figures/umap_clusters_arrow.png)
+
+```python
+## Fig4
+# Without minimal axis style
+pys.pl.dimplot(adata, color='clusters', basis='umap', figsize=(3, 3), mini_axis=False,show=False)
+plt.savefig('../umap_clusters_raw.png', dpi=300, bbox_inches='tight')
+plt.show()
+```
+
+<div style="display: flex; justify-content: space-between;">
+  <img src="figures/umap_clusters.png" width="45%">
+  <img src="figures/umap_clusters_mini_axis.png" width="45%">
+</div>
+<div style="display: flex; justify-content: space-between;">
+  <img src="figures/umap_clusters_arrow.png" width = "45%">
+  <img src="figures/umap_clusters_raw.png" width = "45%">
+</div>
+
 
 
 ```python
@@ -194,15 +211,6 @@ pys.pl.dimplot(
     )
 ```
 ![](figures/umap_clusters_splitby_group.png)
-
-
-```python
-# Without minimal axis style
-pys.pl.dimplot(adata, color='clusters', basis='umap', figsize=(3, 3), mini_axis=False,show=False)
-plt.savefig('../umap_clusters_raw.png', dpi=300, bbox_inches='tight')
-plt.show()
-```
-![](figures/umap_clusters_raw.png)
 
 #### 2. Gene Expression Visualization
 
