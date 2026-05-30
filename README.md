@@ -131,6 +131,7 @@ Comprehensive visualization functions for single-cell data.
 - Support for `splitby` to create faceted plots
 - Customizable colors for categorical and continuous annotations
 
+
 ```python
 # Basic usage
 ## Fig1
@@ -184,16 +185,7 @@ plt.savefig('../umap_clusters_raw.png', dpi=300, bbox_inches='tight')
 plt.show()
 ```
 
-<div style="display: flex; justify-content: space-between;">
-  <img src="figures/umap_clusters.png" width="45%">
-  <img src="figures/umap_clusters_mini_axis.png" width="45%">
-</div>
-<div style="display: flex; justify-content: space-between;">
-  <img src="figures/umap_clusters_arrow.png" width = "45%">
-  <img src="figures/umap_clusters_raw.png" width = "45%">
-</div>
-
-
+![](figures/Fig1_4.png)
 
 ```python
 # Split by group
@@ -223,6 +215,66 @@ pys.pl.dimplot(
 | [`matrixplot`](#matrixplot) | Compact matrix-style visualization | `plt.Figure` |
 | [`tracksplot`](#tracksplot) | Filled area plots for expression trends | `plt.Figure` |
 
+---
+
+#### 3. Cell Composition Plot
+
+##### Sankey Plot
+
+Visualize cell type transitions between two categorical variables.
+
+```python
+# Create Sankey plot
+pys.pl.sankeyplot(adata,left_col="group",right_col="clusters",show_flow_edge=True,show=False)
+plt.savefig('sankey_plot_group_to_clusters.png', dpi=300, bbox_inches='tight')
+plt.show()
+```
+![](figures/sankey_plot_group_to_clusters.png)
+
+##### Cell Number & Ratio Plot
+
+Visualize cell type composition across groups.
+
+```python
+# Count plot
+pys.pl.cell_composition_plot(
+    adata,
+    groupby='sample',
+    plot_type='count',
+    color='cell_type'
+)
+
+# Stacked percentage plot
+pys.pl.cell_composition_plot(
+    adata,
+    groupby=['sample', 'condition'],
+    plot_type='stacked',
+    color='cell_type',
+    percentage=True
+)
+
+# Flow plot with smooth curves
+pys.pl.cell_composition_plot(
+    adata,
+    groupby='timepoint',
+    plot_type='flow',
+    color='cell_type',
+    smooth=True,
+    curvature=6.0
+)
+
+
+# Convenience wrappers
+pys.pl.barplot(adata, groupby='sample', color='cell_type')
+pys.pl.stacked_barplot(adata, groupby='sample', color='cell_type', percentage=True)
+```
+<div style="display: flex; justify-content: space-between;">
+  <img src="figures/cell_composition_plots.png" width="100%">
+</div>
+
+---
+
+### 4. Gene Expression Plot
 ##### Violin Plot
 
 Enhanced violin plots with boxplot overlay and gradient background.
@@ -308,19 +360,7 @@ plt.savefig('multiple_genes_stacked_violin.png', dpi=300, bbox_inches='tight')
 plt.show()
 
 ```
-<div style="display: flex; justify-content: space-between;">
-  <img src="figures/multiple_genes_stacked_violin.png" width="45%">
-  <img src="figures/multiple_genes_stacked_boxplot.png" width="45%">
-</div>
-
-<table>
-  <tr>
-    <td align="center"><img src="figures/multiple_genes_stacked_violin.png" width="400"><br>Violin Plot</td>
-    <td align="center"><img src="figures/multiple_genes_stacked_boxplot.png" width="400"><br>Boxplot</td>
-  </tr>
-</table>
-
-
+![](figures/multiple_gene_stackedviolin.png)
 
 
 ##### Gene Eexpression Embedding 
@@ -336,31 +376,7 @@ plt.show()
 ```
 ![](figures/gene_density_plot_geometric_mean.png)
 
-##### Matrix Plot
-Compact matrix visualization of gene expression.
-
-```python
-pys.pl.matrixplot(
-    adata,
-    var_names=genes,
-    groupby='leiden',
-    standard_scale='var',
-    cmap='viridis'
-)
-```
-
-##### Tracks Plot
-
-Filled area plots showing expression patterns across groups.
-
-```python
-pys.pl.tracksplot(
-    adata,
-    var_names=genes,
-    groupby='leiden',
-    standard_scale='var'
-)
-```
+---
 
 #### 3. Differential Expression Visualization
 
@@ -417,61 +433,6 @@ ddp = pys.pl.DegDiffPctPlot(
 )
 ddp.make_figure()
 ```
-
-##### Sankey Plot
-
-Visualize cell type transitions between two categorical variables.
-
-```python
-# Create Sankey plot
-pys.pl.sankeyplot(adata,left_col="group",right_col="clusters",show_flow_edge=True,show=False)
-plt.savefig('sankey_plot_group_to_clusters.png', dpi=300, bbox_inches='tight')
-plt.show()
-```
-![](figures/sankey_plot_group_to_clusters.png)
-
-##### Cell Composition Plot
-
-Visualize cell type composition across groups.
-
-```python
-# Count plot
-pys.pl.cell_composition_plot(
-    adata,
-    groupby='sample',
-    plot_type='count',
-    color='cell_type'
-)
-
-# Stacked percentage plot
-pys.pl.cell_composition_plot(
-    adata,
-    groupby=['sample', 'condition'],
-    plot_type='stacked',
-    color='cell_type',
-    percentage=True
-)
-
-# Flow plot with smooth curves
-pys.pl.cell_composition_plot(
-    adata,
-    groupby='timepoint',
-    plot_type='flow',
-    color='cell_type',
-    smooth=True,
-    curvature=6.0
-)
-
-
-# Convenience wrappers
-pys.pl.barplot(adata, groupby='sample', color='cell_type')
-pys.pl.stacked_barplot(adata, groupby='sample', color='cell_type', percentage=True)
-```
-<div style="display: flex; justify-content: space-between;">
-  <img src="figures/cell_composition_plots.png" width="100%">
-</div>
-
-
 ---
 
 ### Tools Module (`pys.tl`)
