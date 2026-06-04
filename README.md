@@ -266,7 +266,12 @@ pys.pl.cell_composition_plot(
 
 # Convenience wrappers
 pys.pl.barplot(adata, groupby='sample', color='cell_type')
-pys.pl.stacked_barplot(adata, groupby='sample', color='cell_type', percentage=True)
+pys.pl.stacked_barplot(
+    adata,
+    groupby='sample',
+    color='cell_type',
+    percentage=True
+)
 ```
 <div style="display: flex; justify-content: space-between;">
   <img src="figures/cell_composition_plots.png" width="100%">
