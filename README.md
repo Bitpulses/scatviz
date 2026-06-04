@@ -466,7 +466,7 @@ markers_cluster_0 = markers[markers['group'] == '0']
 top_markers = pys.tl.find_markers(
     adata,
     groupby='leiden',
-    n_genes=50,                  # Top N genes per group
+    n_genes=50,                  # Top N genes
     method='t-test'
 )
 ```
@@ -618,12 +618,10 @@ PyScKit complements Scanpy rather than replacing it:
 **When to use PyScKit:**
 - You need publication-quality figures
 - You want enhanced volcano plots or Sankey diagrams
-- You prefer class-based API for complex customizations
 - You want consistent styling across all plots via global settings
 
 **When to use Scanpy:**
 - Complete analysis pipeline (QC, normalization, clustering, etc.)
-- Standard visualization needs
 - Established workflows
 
 **Best Practice:** Use Scanpy for analysis, PyScKit for visualization.
