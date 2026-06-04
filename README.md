@@ -135,6 +135,7 @@ Comprehensive visualization functions for single-cell data.
 ```python
 # Basic usage
 ## Fig1
+
 pys.pl.dimplot(
         adata,
         figsize=(4, 3),
