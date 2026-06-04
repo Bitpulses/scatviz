@@ -353,9 +353,13 @@ plt.show()
 Compact stacked violin plots using seaborn FacetGrid.
 
 ```python
-pys.pl.stacked_violin(adata, keys =gene_list[:9],bg_mode='row',bg_alpha=0.2,
-                      palette='tab10',
-                      groupby='clusters',swap_axes=False,figsize=(4,6))
+pys.pl.stacked_violin(
+    adata,
+    keys =gene_list[:9],
+    bg_mode='row',bg_alpha=0.2,
+    palette='tab10',
+    groupby='clusters',
+    swap_axes=False,figsize=(4,6))
 plt.savefig('multiple_genes_stacked_violin.png', dpi=300, bbox_inches='tight')
 plt.show()
 
