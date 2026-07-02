@@ -105,6 +105,33 @@ def _apply_mini_axis_style(
         )
 
 
+def _compute_legend_ncol(n_categories: int, legend_ncol: Optional[int] = None) -> int:
+    """
+    Compute number of columns for legend.
+
+    If ``legend_ncol`` is explicitly specified by the user, that value is used.
+    Otherwise, the auto-arrangement logic from ``scanpy.pl.umap()`` is borrowed:
+        - n_categories <= 14  -> 1 column
+        - n_categories <= 30  -> 2 columns
+        - n_categories  > 30  -> 3 columns
+
+    Parameters:
+        n_categories: Number of legend entries (categories).
+        legend_ncol: User-specified number of columns. If None, auto-compute.
+
+    Returns:
+        Number of columns for the legend.
+    """
+    if legend_ncol is not None:
+        return legend_ncol
+    if n_categories <= 14:
+        return 1
+    elif n_categories <= 30:
+        return 2
+    else:
+        return 3
+
+
 def _enhance_legend(
     adata: AnnData,
     ax: Axes,
@@ -112,10 +139,15 @@ def _enhance_legend(
     legend_fontsize: int = 8,
     legend_markerscale: float = 1.5,
     legend_labelspacing: float = 0.5,
-    handletextpad: float = 1.2
+    handletextpad: float = 1.2,
+    legend_ncol: Optional[int] = None
 ):
     """
     Enhance legend to show cell counts for each category.
+
+    Parameters:
+        legend_ncol: Number of columns for the legend. If None, the number of
+            columns is auto-computed using scanpy.pl.umap() logic.
     """
     # Get cell counts
     counts = adata.obs[color].value_counts(sort=False)
@@ -134,6 +166,9 @@ def _enhance_legend(
         else:
             new_labels.append(lab)
     
+    # Compute number of legend columns (borrow scanpy.pl.umap() logic)
+    ncol = _compute_legend_ncol(len(new_labels), legend_ncol)
+    
     # Update legend
     ax.legend(
         handles, new_labels,
@@ -143,7 +178,8 @@ def _enhance_legend(
         fontsize=legend_fontsize,
         handletextpad=handletextpad,
         frameon=False,
-        labelspacing=legend_labelspacing
+        labelspacing=legend_labelspacing,
+        ncol=ncol
     )
 
 
@@ -165,6 +201,7 @@ def dimplot(
     legend_markerscale: float = 1.5,
     legend_labelspacing: float = 0.5,
     handletextpad: float = 1.2,
+    legend_ncol: Optional[int] = None,
     frameon: bool = True,
     save: Optional[str] = None,
     show: bool = True,
@@ -197,6 +234,11 @@ def dimplot(
         legend_markerscale: Marker scale in legend
         legend_labelspacing: Spacing between legend items
         handletextpad: Padding between legend handle and text
+        legend_ncol: Number of columns for the legend. If None (default), the
+            number of columns is auto-computed using scanpy.pl.umap() logic:
+            1 column when n_categories <= 14, 2 columns when n_categories <= 30,
+            and 3 columns when n_categories > 30. If a value is specified, it
+            takes priority over the auto-computation.
         frameon: Whether to show frame around the plot (passed to scanpy). 
             When False, removes the axis frame/border. Default is True.
         save: Filename to save plot
@@ -272,6 +314,7 @@ def dimplot(
             legend_markerscale=legend_markerscale,
             legend_labelspacing=legend_labelspacing,
             handletextpad=handletextpad,
+            legend_ncol=legend_ncol,
             frameon=frameon_value,
             save=save,
             show=show,
@@ -304,6 +347,7 @@ def dimplot(
             legend_markerscale=legend_markerscale,
             legend_labelspacing=legend_labelspacing,
             handletextpad=handletextpad,
+            legend_ncol=legend_ncol,
             frameon=frameon_value,
             save=save,
             show=show,
@@ -347,7 +391,8 @@ def dimplot(
                 legend_fontsize=legend_fontsize,
                 legend_markerscale=legend_markerscale,
                 legend_labelspacing=legend_labelspacing,
-                handletextpad=handletextpad
+                handletextpad=handletextpad,
+                legend_ncol=legend_ncol
             )
     
     # Save figure
@@ -383,6 +428,7 @@ def _dimplot_multi_color(
     legend_markerscale: float,
     legend_labelspacing: float,
     handletextpad: float,
+    legend_ncol: Optional[int],
     frameon: bool,
     save: Optional[str],
     show: bool,
@@ -450,6 +496,9 @@ def _dimplot_multi_color(
                 new_labels = [f'{lab} (N={counts[lab]})' for lab in labels if lab in counts]
                 handles = [h for h, lab in zip(handles, labels) if lab in counts]
 
+                # Compute number of legend columns (borrow scanpy.pl.umap() logic)
+                legend_ncol_computed = _compute_legend_ncol(len(new_labels), legend_ncol)
+
                 ax.legend(
                     handles, new_labels,
                     loc='center left',
@@ -458,7 +507,8 @@ def _dimplot_multi_color(
                     fontsize=legend_fontsize,
                     handletextpad=handletextpad,
                     frameon=False,
-                    labelspacing=legend_labelspacing
+                    labelspacing=legend_labelspacing,
+                    ncol=legend_ncol_computed
                 )
 
     # Hide extra axes
@@ -498,6 +548,7 @@ def _dimplot_splitby(
     legend_markerscale: float,
     legend_labelspacing: float,
     handletextpad: float,
+    legend_ncol: Optional[int],
     frameon: bool,
     save: Optional[str],
     show: bool,
@@ -583,6 +634,9 @@ def _dimplot_splitby(
                 new_labels = [f'{lab} (N={counts[lab]})' for lab in labels if lab in counts]
                 handles = [h for h, lab in zip(handles, labels) if lab in counts]
                 
+                # Compute number of legend columns (borrow scanpy.pl.umap() logic)
+                legend_ncol_computed = _compute_legend_ncol(len(new_labels), legend_ncol)
+                
                 ax.legend(
                     handles, new_labels,
                     loc='center left',
@@ -591,7 +645,8 @@ def _dimplot_splitby(
                     fontsize=legend_fontsize,
                     handletextpad=handletextpad,
                     frameon=False,
-                    labelspacing=legend_labelspacing
+                    labelspacing=legend_labelspacing,
+                    ncol=legend_ncol_computed
                 )
         
         # Set subplot title
