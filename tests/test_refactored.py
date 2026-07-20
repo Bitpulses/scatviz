@@ -8,7 +8,7 @@ sys.path.insert(0, 'src')
 
 import scanpy as sc
 import pandas as pd
-import pysckit as pys
+import scatviz as pys
 import matplotlib.pyplot as plt
 import numpy as np
 import warnings
@@ -23,11 +23,11 @@ print("Testing refactored annotation_heatmap")
 print("=" * 60)
 
 print("\nLoading data...")
-adata = sc.read_h5ad(r'pysckit\datasets\pancreas_day15.h5ad')
+adata = sc.read_h5ad(r'scatviz\datasets\pancreas_day15.h5ad')
 sc.pp.normalize_total(adata, target_sum=1e4)
 sc.pp.log1p(adata)
 
-markers = pd.read_csv('pysckit\\datasets\\markers.csv')
+markers = pd.read_csv('scatviz\\datasets\\markers.csv')
 
 # ========== list ==========
 top_markers = markers[markers['pvals_adj'] < 0.05] \
