@@ -7,7 +7,7 @@ import numpy as np
 import pandas as pd
 from anndata import AnnData
 
-import pysckit as pys
+import scatviz as pys
 
 
 @pytest.fixture
