@@ -3,7 +3,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "pysckit"
+name = "scatviz"
 version = "0.1.0"
 description = "A Python toolkit for single-cell RNA sequencing data analysis and visualization using AnnData"
 readme = "README.md"
@@ -59,13 +59,13 @@ doc = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/Bitpulses/PyScKit"
-Documentation = "https://github.com/Bitpulses/PyScKit#readme"
-Repository = "https://github.com/Bitpulses/PyScKit"
-Issues = "https://github.com/Bitpulses/PyScKit/issues"
+Homepage = "https://github.com/Bitpulses/scatviz"
+Documentation = "https://github.com/Bitpulses/scatviz#readme"
+Repository = "https://github.com/Bitpulses/scatviz"
+Issues = "https://github.com/Bitpulses/scatviz/issues"
 
 [tool.hatch.build.targets.wheel]
-packages = ["pysckit"]
+packages = ["scatviz"]
 
 [tool.black]
 line-length = 100
@@ -103,4 +103,4 @@ testpaths = ["tests"]
 python_files = ["test_*.py"]
 python_classes = ["Test*"]
 python_functions = ["test_*"]
-addopts = "-v --cov=src/pysckit --cov-report=term-missing"
+addopts = "-v --cov=src/scatviz --cov-report=term-missing"
