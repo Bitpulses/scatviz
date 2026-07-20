@@ -1,4 +1,4 @@
-# PyScKit (Under Development!)
+# ScatViz (Under Development!)
 
 **A comprehensive Python toolkit for single-cell RNA sequencing data analysis and visualization.**
 
@@ -9,13 +9,13 @@
 
 ## Overview
 
-PyScKit is a powerful and flexible Python package designed for analyzing and visualizing single-cell RNA sequencing (scRNA-seq) data. Built on top of [AnnData](https://anndata.readthedocs.io/) and compatible with [Scanpy](https://scanpy.readthedocs.io/), PyScKit provides:
+ScatViz is a powerful and flexible Python package designed for analyzing and visualizing single-cell RNA sequencing (scRNA-seq) data. Built on top of [AnnData](https://anndata.readthedocs.io/) and compatible with [Scanpy](https://scanpy.readthedocs.io/), ScatViz provides:
 
 - **Publication-quality figures** with enhanced aesthetics and customization
 - **Seamless integration** with existing scRNA-seq workflows
 - **Consistent API** following Scanpy conventions for easy adoption
 
-Whether you're exploring cell clusters, analyzing differential expression, or creating figures for publication, PyScKit offers intuitive and aesthetically pleasing solutions.
+Whether you're exploring cell clusters, analyzing differential expression, or creating figures for publication, ScatViz offers intuitive and aesthetically pleasing solutions.
 
 ---
 
@@ -51,14 +51,14 @@ Whether you're exploring cell clusters, analyzing differential expression, or cr
 ### From Source
 
 ```bash
-git clone https://github.com/Bitpulses/PyScKit.git
-cd PyScKit
+git clone https://github.com/Bitpulses/scatviz.git
+cd scatviz
 pip install -e .
 ```
 
 ### Dependencies
 
-PyScKit requires the following packages (automatically installed):
+ScatViz requires the following packages (automatically installed):
 - `anndata>=0.9.0`
 - `numpy>=1.23.0`
 - `pandas>=1.5.0`
@@ -76,7 +76,7 @@ PyScKit requires the following packages (automatically installed):
 ## Quick Start
 
 ```python
-import pysckit as pys
+import scatviz as pys
 import scanpy as sc
 
 # load example data
@@ -93,7 +93,7 @@ sc.pp.normalize_total(adata, target_sum=1e4)
 sc.pp.log1p(adata)
 adata
 
-# Visualize with PyScKit
+# Visualize with ScatViz
 pys.pl.dimplot(
         adata,
         figsize=(4, 3),
@@ -113,7 +113,7 @@ plt.show()
 
 ## Module Overview
 
-PyScKit follows Scanpy's API convention with four main modules:
+ScatViz follows Scanpy's API convention with four main modules:
 
 ### Plotting Module (`pys.pl`)
 
@@ -556,7 +556,7 @@ adata = pys.datasets.simulate_data(
 Global configuration for consistent styling across all plots.
 
 ```python
-import pysckit as pys
+import scatviz as pys
 
 # View current settings
 print(pys.settings)
@@ -597,7 +597,7 @@ pys.settings.reset()
 
 ## Visualization Gallery
 
-PyScKit provides 15+ visualization types for comprehensive single-cell data exploration:
+ScatViz provides 15+ visualization types for comprehensive single-cell data exploration:
 
 | Category | Plot Types |
 |----------|-----------|
@@ -611,9 +611,9 @@ PyScKit provides 15+ visualization types for comprehensive single-cell data expl
 
 ## Comparison with Scanpy
 
-PyScKit complements Scanpy rather than replacing it:
+ScatViz complements Scanpy rather than replacing it:
 
-| Feature | Scanpy | PyScKit |
+| Feature | Scanpy | ScatViz |
 |---------|--------|---------|
 | **Focus** | Complete analysis pipeline | Visualization & specific tools |
 | **Plotting Functions** | Basic, functional | Enhanced aesthetics, publication-ready |
@@ -625,7 +625,7 @@ PyScKit complements Scanpy rather than replacing it:
 | **Annotation Heatmaps** | Basic | ✅ Comprehensive (via PyComplexHeatmap) |
 | **Global Settings** | Limited | ✅ Centralized configuration |
 
-**When to use PyScKit:**
+**When to use ScatViz:**
 - You need publication-quality figures
 - You want enhanced volcano plots or Sankey diagrams
 - You want consistent styling across all plots via global settings
@@ -634,7 +634,7 @@ PyScKit complements Scanpy rather than replacing it:
 - Complete analysis pipeline (QC, normalization, clustering, etc.)
 - Established workflows
 
-**Best Practice:** Use Scanpy for analysis, PyScKit for visualization.
+**Best Practice:** Use Scanpy for analysis, ScatViz for visualization.
 
 ---
 
@@ -646,14 +646,14 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 ## Citation
 
-If you use PyScKit in your research, please cite:
+If you use ScatViz in your research, please cite:
 
 ```bibtex
-@software{pysckit2024,
+@software{scatviz2024,
   author = {Bitpulses},
-  title = {PyScKit: A Python Toolkit for Single-Cell RNA-seq Visualization and Analysis.},
+  title = {ScatViz: A Python Toolkit for Single-Cell RNA-seq Visualization and Analysis.},
   year = {2024},
-  url = {https://github.com/Bitpulses/PyScKit},
+  url = {https://github.com/Bitpulses/scatviz},
   version = {0.1.0}
 }
 ```
@@ -662,8 +662,8 @@ If you use PyScKit in your research, please cite:
 
 ## Support
 
-- **Issues**: [GitHub Issues](https://github.com/Bitpulses/PyScKit/issues)
-- **Discussions**: [GitHub Discussions](https://github.com/Bitpulses/PyScKit/discussions)
+- **Issues**: [GitHub Issues](https://github.com/Bitpulses/scatviz/issues)
+- **Discussions**: [GitHub Discussions](https://github.com/Bitpulses/scatviz/discussions)
 - **Email**: [Bitpulses@gmail.com](mailto:Bitpulses@gmail.com)
 
 ---
