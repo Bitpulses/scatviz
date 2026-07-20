@@ -10,7 +10,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import matplotlib.colors as mcolors
 import scanpy as sc
-import pysckit as pys
+import scatviz as pys
 
 OUTPUT_DIR = os.path.join(os.path.dirname(__file__), "test_outs_deg_diffpct")
 os.makedirs(OUTPUT_DIR, exist_ok=True)
