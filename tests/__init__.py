@@ -1,5 +1,5 @@
 """
-Test module for pysckit
+Test module for scatviz
 
 Run tests with: pytest tests/
 """
