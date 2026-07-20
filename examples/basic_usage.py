@@ -1,11 +1,11 @@
 """
-Basic usage example for pysckit
+Basic usage example for scatviz
 
-This example demonstrates the basic functionality of pysckit
+This example demonstrates the basic functionality of scatviz
 for single-cell RNA-seq data analysis and visualization.
 """
 
-import pysckit as pys
+import scatviz as pys
 import scanpy as sc
 
 # Load example data
@@ -36,7 +36,7 @@ sc.tl.umap(adata)
 print("Clustering...")
 sc.tl.leiden(adata, resolution=0.5)
 
-# Visualization with pysckit
+# Visualization with scatviz
 print("Creating visualizations...")
 
 # 1. UMAP plot colored by cluster
