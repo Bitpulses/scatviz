@@ -14,7 +14,7 @@ from sklearn.neighbors import KernelDensity
 
 import scanpy as sc
 
-from ..settings import settings
+from ..config import config
 from .dimplot import _apply_mini_axis_style
 import matplotlib.pyplot as plt
 
@@ -238,7 +238,7 @@ def gene_embedding_density(
 
     # Save figure
     if save is not None:
-        fig.savefig(save, dpi=settings.figure_dpi, bbox_inches='tight')
+        fig.savefig(save, dpi=config.figure_dpi, bbox_inches='tight')
 
     # Show or return
     if return_fig:
@@ -378,7 +378,7 @@ def gene_density_heatmap(
 
     # Save figure
     if save is not None:
-        fig.savefig(save, dpi=settings.figure_dpi, bbox_inches='tight')
+        fig.savefig(save, dpi=config.figure_dpi, bbox_inches='tight')
 
     # Show or return
     if return_fig:

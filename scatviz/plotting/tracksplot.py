@@ -19,7 +19,7 @@ from ._utils import (
     set_colors_for_categorical_obs,
     validate_anndata,
 )
-from ..settings import settings
+from ..config import config
 
 
 def tracksplot(
@@ -86,7 +86,7 @@ def tracksplot(
     fig, axes = plt.subplots(
         n_genes, 1,
         figsize=figsize,
-        dpi=settings.figure_dpi,
+        dpi=config.figure_dpi,
         sharex=True
     )
     
@@ -105,7 +105,7 @@ def tracksplot(
         ax.plot(x, values, color='black', linewidth=0.5)
         
         # Labels
-        ax.set_ylabel(gene, fontsize=settings.fontsize - 2)
+        ax.set_ylabel(gene, fontsize=config.fontsize - 2)
         ax.set_xlim(-0.5, len(plot_df) - 0.5)
         ax.set_ylim(0, None)
         
@@ -116,7 +116,7 @@ def tracksplot(
     # Set x-axis labels on bottom plot
     axes[-1].set_xticks(x)
     axes[-1].set_xticklabels(plot_df.index, rotation=90)
-    axes[-1].set_xlabel(groupby, fontsize=settings.fontsize)
+    axes[-1].set_xlabel(groupby, fontsize=config.fontsize)
     
     # Save figure
     if save is not None:

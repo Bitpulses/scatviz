@@ -11,7 +11,7 @@ from sklearn.neighbors import KernelDensity
 import scanpy as sc
 import matplotlib.pyplot as plt
 import math
-from ..settings import settings
+from ..config import config
 from .dimplot import _apply_mini_axis_style
 
 
@@ -263,7 +263,7 @@ def cell_density_plot(
     
     # Save/show
     if save:
-        fig.savefig(save, dpi=settings.figure_dpi, bbox_inches='tight')
+        fig.savefig(save, dpi=config.figure_dpi, bbox_inches='tight')
     if show:
         plt.show()
     
@@ -580,7 +580,7 @@ def gene_density_plot(
     
     # Save/show
     if save:
-        fig.savefig(save, dpi=settings.figure_dpi, bbox_inches='tight')
+        fig.savefig(save, dpi=config.figure_dpi, bbox_inches='tight')
     if show:
         plt.show()
     

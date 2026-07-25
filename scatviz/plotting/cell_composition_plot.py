@@ -21,7 +21,7 @@ from ._utils import (
     set_colors_for_categorical_obs,
     validate_anndata,
 )
-from ..settings import settings
+from ..config import config
 
 
 # ---------------------------------------------------------------------------
@@ -37,7 +37,7 @@ def _get_text_color(bg_color):
 def _setup_ax(ax: Optional[Axes], figsize, own_fig: bool):
     """Return (fig, ax) pair, creating a new figure only when *ax* is None."""
     if own_fig:
-        fig, ax = plt.subplots(figsize=figsize, dpi=settings.figure_dpi)
+        fig, ax = plt.subplots(figsize=figsize, dpi=config.figure_dpi)
     else:
         fig = ax.figure
     return fig, ax

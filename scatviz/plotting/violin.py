@@ -16,7 +16,7 @@ from matplotlib.colors import LinearSegmentedColormap
 from matplotlib.collections import PolyCollection
 from scipy.sparse import issparse
 
-from ..settings import settings
+from ..config import config
 
 
 def violin(
@@ -90,7 +90,7 @@ def violin(
         >>> # Single gene violin plot
         >>> pys.pl.violin(adata, 'Gcg', groupby='clusters')
         >>> 
-        >>> # Multiple genes with custom settings
+        >>> # Multiple genes with custom config
         >>> pys.pl.violin(adata, ['Gcg', 'Malat1', 'Pyy'], groupby='clusters', ncols=2)
         >>> 
         >>> # Use data from a specific layer
@@ -251,7 +251,7 @@ def violin(
     
     # Save figure
     if save is not None:
-        fig.savefig(save, dpi=settings.figure_dpi, bbox_inches='tight')
+        fig.savefig(save, dpi=config.figure_dpi, bbox_inches='tight')
         print(f"Figure saved to {save}")
     
     # Show or return

@@ -16,7 +16,7 @@ from matplotlib.axes import Axes
 
 import scanpy as sc
 
-from ..settings import settings
+from ..config import config
 
 
 def _apply_mini_axis_style(
@@ -397,7 +397,7 @@ def dimplot(
     
     # Save figure
     if save is not None:
-        fig.savefig(save, dpi=settings.figure_dpi, bbox_inches='tight')
+        fig.savefig(save, dpi=config.figure_dpi, bbox_inches='tight')
     
     # Show or return
     if return_fig:
@@ -517,7 +517,7 @@ def _dimplot_multi_color(
 
     # Save figure
     if save is not None:
-        fig.savefig(save, dpi=settings.figure_dpi, bbox_inches='tight')
+        fig.savefig(save, dpi=config.figure_dpi, bbox_inches='tight')
 
     # Show or return
     if return_fig:
@@ -658,7 +658,7 @@ def _dimplot_splitby(
     
     # Save figure
     if save is not None:
-        fig.savefig(save, dpi=settings.figure_dpi, bbox_inches='tight')
+        fig.savefig(save, dpi=config.figure_dpi, bbox_inches='tight')
     
     # Show or return
     if return_fig:

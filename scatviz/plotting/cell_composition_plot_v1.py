@@ -20,7 +20,7 @@ from ._utils import (
     set_colors_for_categorical_obs,
     validate_anndata,
 )
-from ..settings import settings
+from ..config import config
 
 
 def cell_composition_plot(
@@ -188,7 +188,7 @@ def _cell_count_barplot(
         
         if swap_axes:
             figsize = kwargs.pop('figsize', (7, 6))
-            fig, ax = plt.subplots(figsize=figsize, dpi=settings.figure_dpi)
+            fig, ax = plt.subplots(figsize=figsize, dpi=config.figure_dpi)
             
             y_pos = np.arange(len(counts))
             bars = ax.barh(
@@ -243,7 +243,7 @@ def _cell_count_barplot(
             
         else:
             figsize = kwargs.pop('figsize', (4, 4))
-            fig, ax = plt.subplots(figsize=figsize, dpi=settings.figure_dpi)
+            fig, ax = plt.subplots(figsize=figsize, dpi=config.figure_dpi)
             
             bars = ax.bar(
                 x=counts.index.astype(str),
@@ -356,7 +356,7 @@ def _stacked_barplot(
     colors = adata.uns[f"{color}_colors"]
     
     figsize = kwargs.pop('figsize', (6, 4))
-    fig, ax = plt.subplots(figsize=figsize, dpi=settings.figure_dpi)
+    fig, ax = plt.subplots(figsize=figsize, dpi=config.figure_dpi)
     
     x = range(len(crosstab))
     bottom = np.zeros(len(crosstab))
@@ -460,7 +460,7 @@ def _stacked_proportion_barplot(
     bottoms = np.zeros(n_groups)
     
     figsize = kwargs.pop('figsize', (8, 6))
-    fig, ax = plt.subplots(figsize=figsize, dpi=settings.figure_dpi)
+    fig, ax = plt.subplots(figsize=figsize, dpi=config.figure_dpi)
     
     for i in range(len(categories)):
         y_vals = data_perc[i]
@@ -567,7 +567,7 @@ def _flow_stacked_barplot(
     bottoms = np.zeros(n_groups)
     
     figsize = kwargs.pop('figsize', (10, 6))
-    fig, ax = plt.subplots(figsize=figsize, dpi=settings.figure_dpi)
+    fig, ax = plt.subplots(figsize=figsize, dpi=config.figure_dpi)
     
     for i in range(n_cats):
         y_vals = data_perc[i]

@@ -18,7 +18,7 @@ from ._utils import (
     save_figure,
     validate_anndata,
 )
-from ..settings import settings
+from ..config import config
 
 
 def matrixplot(
@@ -84,13 +84,13 @@ def matrixplot(
     
     # Set default colormap
     if cmap is None:
-        cmap = settings.color_map
+        cmap = config.color_map
     
     # Create figure
     n_rows, n_cols = plot_df.shape
     figsize = kwargs.pop('figsize', (max(n_cols * 0.6, 6), max(n_rows * 0.4, 4)))
     
-    fig, ax = plt.subplots(figsize=figsize, dpi=settings.figure_dpi)
+    fig, ax = plt.subplots(figsize=figsize, dpi=config.figure_dpi)
     
     # Plot matrix
     im = ax.imshow(plot_df.values, cmap=cmap, aspect='auto', **kwargs)
@@ -113,7 +113,7 @@ def matrixplot(
     
     # Add colorbar
     cbar = plt.colorbar(im, ax=ax, shrink=0.6)
-    cbar.set_label('Expression', fontsize=settings.fontsize - 2)
+    cbar.set_label('Expression', fontsize=config.fontsize - 2)
     
     # Save figure
     if save is not None:

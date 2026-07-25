@@ -24,7 +24,7 @@ from ._utils import (
     setup_axes,
     validate_anndata,
 )
-from ..settings import settings
+from ..config import config
 
 
 def heatmap(
@@ -98,7 +98,7 @@ def heatmap(
     
     # Set default colormap
     if cmap is None:
-        cmap = settings.color_map
+        cmap = config.color_map
     
     # Get expression data
     if groupby is None:
@@ -167,7 +167,7 @@ def heatmap(
         n_rows, n_cols = plot_df.shape
         figsize = (max(n_cols * 0.5, 8), max(n_rows * 0.5, 6))
     
-    fig, ax = plt.subplots(figsize=figsize, dpi=settings.figure_dpi)
+    fig, ax = plt.subplots(figsize=figsize, dpi=config.figure_dpi)
     
     # Handle normalization
     from matplotlib.colors import TwoSlopeNorm
@@ -192,9 +192,9 @@ def heatmap(
     )
     
     # Format axes
-    ax.set_xlabel('Gene' if not swap_axes else groupby, fontsize=settings.fontsize)
-    ax.set_ylabel(groupby if not swap_axes else 'Gene', fontsize=settings.fontsize)
-    ax.tick_params(axis='both', labelsize=settings.fontsize - 2)
+    ax.set_xlabel('Gene' if not swap_axes else groupby, fontsize=config.fontsize)
+    ax.set_ylabel(groupby if not swap_axes else 'Gene', fontsize=config.fontsize)
+    ax.tick_params(axis='both', labelsize=config.fontsize - 2)
     
     # Rotate x-axis labels if many genes
     if len(var_names) > 10:
