@@ -21,7 +21,7 @@ from . import plotting
 from . import tools
 from . import utils
 from . import datasets
-from .settings import settings
+from .config import config
 
 # Create aliases for submodules (following scanpy convention)
 pl = plotting
@@ -32,5 +32,5 @@ __all__ = [
     "tl",
     "utils",
     "datasets",
-    "settings",
+    "config",
 ]
