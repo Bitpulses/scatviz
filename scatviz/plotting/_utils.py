@@ -16,7 +16,7 @@ from matplotlib.axes import Axes
 from matplotlib.colors import Colormap, ListedColormap
 from matplotlib.figure import Figure
 
-from ..settings import settings
+from ..config import config
 
 
 def validate_anndata(adata: AnnData) -> None:
@@ -54,7 +54,7 @@ def get_color_palette(
         List of color hex strings
     """
     if color_map is None:
-        color_map = settings.categorical_color_map
+        color_map = config.categorical_color_map
     
     # Default color palette inspired by scanpy
     if color_map == "default":
@@ -172,7 +172,7 @@ def setup_axes(
     
     # Set DPI
     if dpi is None:
-        dpi = settings.figure_dpi
+        dpi = config.figure_dpi
     
     # Create figure and axes
     fig, axes = plt.subplots(
@@ -223,18 +223,18 @@ def save_figure(
         return
     
     if format is None:
-        format = settings.figure_format
+        format = config.figure_format
     
     if dpi is None:
-        dpi = settings.figure_dpi
+        dpi = config.figure_dpi
     
     # Set transparent background if configured
     if 'transparent' not in kwargs:
-        kwargs['transparent'] = settings.transparent
+        kwargs['transparent'] = config.transparent
     
     # Set facecolor if not specified
     if 'facecolor' not in kwargs:
-        kwargs['facecolor'] = settings.figure_facecolor
+        kwargs['facecolor'] = config.figure_facecolor
     
     fig.savefig(filename, format=format, dpi=dpi, **kwargs)
     print(f"Figure saved to {filename}")
@@ -349,11 +349,11 @@ def add_colorbar(
     from matplotlib.cm import ScalarMappable
     from matplotlib.colors import Normalize
     
-    sm = ScalarMappable(cmap=kwargs.get('cmap', settings.color_map))
+    sm = ScalarMappable(cmap=kwargs.get('cmap', config.color_map))
     sm.set_array([])
     
     cbar = plt.colorbar(sm, ax=ax, orientation=orientation, **kwargs)
-    cbar.set_label(label, fontsize=settings.fontsize)
+    cbar.set_label(label, fontsize=config.fontsize)
     
     return cbar
 
@@ -378,14 +378,14 @@ def format_axes(
         fontsize: Font size for labels
     """
     if fontsize is None:
-        fontsize = settings.fontsize
+        fontsize = config.fontsize
     
-    ax.set_title(title, fontsize=settings.title_fontsize)
+    ax.set_title(title, fontsize=config.title_fontsize)
     ax.set_xlabel(xlabel, fontsize=fontsize)
     ax.set_ylabel(ylabel, fontsize=fontsize)
     
     if frameon is None:
-        frameon = settings.frameon
+        frameon = config.frameon
     
     if not frameon:
         ax.set_frame_on(False)
