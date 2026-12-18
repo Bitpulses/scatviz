@@ -8,14 +8,12 @@ gene expression patterns across groups as filled area plots.
 from typing import Optional, Union, List
 
 import matplotlib.pyplot as plt
-import numpy as np
-import pandas as pd
 from anndata import AnnData
 
 from ._utils import (
-    get_color_palette,
-    get_obs_values,
-    save_figure,
+    get_group_mean_expression,
+    save_show_return,
+    scale_expression,
     set_colors_for_categorical_obs,
     validate_anndata,
 )
@@ -60,20 +58,11 @@ def tracksplot(
     if isinstance(var_names, str):
         var_names = [var_names]
     
-    # Get expression data
-    expr_data = get_obs_values(adata, var_names, layer=layer, use_raw=use_raw)
-    expr_df = pd.DataFrame(expr_data, index=adata.obs_names, columns=var_names)
-    expr_df[groupby] = adata.obs[groupby].astype(str)
-    
-    # Aggregate by group
-    plot_df = expr_df.groupby(groupby)[var_names].mean()
-    
+    # Get expression data aggregated by group
+    plot_df = get_group_mean_expression(adata, var_names, groupby, layer=layer, use_raw=use_raw)
+
     # Standardize if requested
-    if standard_scale == 'var':
-        plot_df = (plot_df - plot_df.min()) / (plot_df.max() - plot_df.min())
-    elif standard_scale == 'group':
-        plot_df = plot_df.sub(plot_df.min(axis=1), axis=0)
-        plot_df = plot_df.div(plot_df.max(axis=1) - plot_df.min(axis=1), axis=0)
+    plot_df = scale_expression(plot_df, standard_scale, groupby=groupby)
     
     # Set colors
     set_colors_for_categorical_obs(adata, groupby)
@@ -118,16 +107,4 @@ def tracksplot(
     axes[-1].set_xticklabels(plot_df.index, rotation=90)
     axes[-1].set_xlabel(groupby, fontsize=config.fontsize)
     
-    # Save figure
-    if save is not None:
-        save_figure(fig, save)
-    
-    # Show or return
-    if return_fig:
-        return fig
-    elif show:
-        plt.tight_layout()
-        plt.show()
-        return None
-    else:
-        return fig
+    return save_show_return(fig, save, show, return_fig)
