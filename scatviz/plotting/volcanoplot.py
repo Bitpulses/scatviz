@@ -11,9 +11,6 @@ import matplotlib.pyplot as plt
 if TYPE_CHECKING:
     from typing import Self
 
-    from matplotlib.axes import Axes
-    from matplotlib.colors import Colormap
-
 
 class BaseVolcanoPlot(ABC):
     """Base class for volcano plot visualizations.
@@ -55,6 +52,8 @@ class BaseVolcanoPlot(ABC):
     DEFAULT_N_TOP = 20
     DEFAULT_ANNOTATE_FONTSIZE = 8
     DEFAULT_LABEL_FONTSIZE = 10
+    #: (attribute holding the column name, description) of every column the DataFrame must have
+    REQUIRED_COLS: tuple[tuple[str, str], ...] = ()
 
     def __init__(
         self,
@@ -69,7 +68,6 @@ class BaseVolcanoPlot(ABC):
         n_top: int = DEFAULT_N_TOP,
         annotate_fontsize: int = DEFAULT_ANNOTATE_FONTSIZE,
         label_fontsize: int = DEFAULT_LABEL_FONTSIZE,
-        **kwds,
     ):
         self.df = df.copy()
         self.gene_col = gene_col
@@ -89,10 +87,19 @@ class BaseVolcanoPlot(ABC):
         self._validate_columns()
         self._prepare_data()
 
-    @abstractmethod
     def _validate_columns(self):
-        """Validate required columns in the DataFrame."""
-        pass
+        """Validate that every column listed in ``REQUIRED_COLS`` exists in the DataFrame."""
+        missing_cols = [
+            f"'{getattr(self, attr)}' ({description})"
+            for attr, description in self.REQUIRED_COLS
+            if getattr(self, attr) not in self.df.columns
+        ]
+        if missing_cols:
+            raise ValueError(
+                f"Missing required columns: {missing_cols}.\n"
+                f"Available columns: {self.df.columns.tolist()}\n"
+                f"Please specify the correct column names using the *_col parameters."
+            )
 
     @abstractmethod
     def _prepare_data(self):
@@ -173,27 +180,44 @@ class BaseVolcanoPlot(ABC):
         """
         return self._df_raw.copy() if self._df_raw is not None else self.df.copy()
 
-    def _adjust_texts(self, texts: list):
-        """Adjust text positions to avoid overlap.
+    #: keyword arguments for adjustText.adjust_text; entries set to None by a caller are dropped
+    ADJUST_TEXT_KWDS: dict = {
+        "arrowprops": dict(arrowstyle="-", color="grey", lw=0.5),
+        "expand_points": (1.5, 1.5),
+        "force_text": (0.8, 0.8),
+    }
+
+    def _adjust_texts(self, texts: list, **kwds):
+        """Adjust text positions to avoid overlap (no-op when adjustText is not installed).
 
         Parameters
         ----------
         texts
             List of text objects to adjust.
+        **kwds
+            Overrides for :attr:`ADJUST_TEXT_KWDS` (pass None to drop an entry).
 
         """
         if len(texts) > 0:
             try:
                 from adjustText import adjust_text
-                adjust_text(
-                    texts,
-                    ax=self.ax,
-                    arrowprops=dict(arrowstyle="-", color="grey", lw=0.5),
-                    expand_points=(1.5, 1.5),
-                    force_text=(0.8, 0.8),
-                )
+
+                params = {k: v for k, v in {**self.ADJUST_TEXT_KWDS, **kwds}.items() if v is not None}
+                adjust_text(texts, ax=self.ax, **params)
             except ImportError:
                 pass
+
+
+def _finish_plot(plot: BaseVolcanoPlot, show: bool, save: str | bool | None, default_filename: str) -> None:
+    """Shared tail of the ``volcanoplot`` / ``group_volcano_plot`` functions."""
+    plot.make_figure()
+
+    if save is not None:
+        filename = save if isinstance(save, str) else f"{default_filename}.png"
+        plot.fig.savefig(filename, dpi=100, bbox_inches="tight")
+
+    if show:
+        plt.show()
 
 
 class VolcanoPlot(BaseVolcanoPlot):
@@ -270,6 +294,11 @@ class VolcanoPlot(BaseVolcanoPlot):
     DEFAULT_TITLE_FONTSIZE = 12
     DEFAULT_SHOW_LEGEND = True
     DEFAULT_SHOW_CUTOFF_LINES = True
+    REQUIRED_COLS = (
+        ("gene_col", "gene names"),
+        ("lfc_col", "log fold change"),
+        ("padj_col", "adjusted p-value"),
+    )
 
     def __init__(
         self,
@@ -295,7 +324,6 @@ class VolcanoPlot(BaseVolcanoPlot):
         annotate_fontsize: int = BaseVolcanoPlot.DEFAULT_ANNOTATE_FONTSIZE,
         show_legend: bool = DEFAULT_SHOW_LEGEND,
         show_cutoff_lines: bool = DEFAULT_SHOW_CUTOFF_LINES,
-        **kwds,
     ):
         self.padj_col = padj_col
         self.comparison_pair = comparison_pair
@@ -320,30 +348,14 @@ class VolcanoPlot(BaseVolcanoPlot):
             n_top=n_top,
             annotate_fontsize=annotate_fontsize,
             label_fontsize=label_fontsize,
-            **kwds,
         )
-
-    def _validate_columns(self):
-        missing_cols = []
-        for col, default_name in [
-            (self.gene_col, "gene names"),
-            (self.lfc_col, "log fold change"),
-            (self.padj_col, "adjusted p-value"),
-        ]:
-            if col not in self.df.columns:
-                missing_cols.append(f"'{col}' ({default_name})")
-
-        if missing_cols:
-            raise ValueError(
-                f"Missing required columns: {missing_cols}.\n"
-                f"Available columns: {self.df.columns.tolist()}\n"
-                f"Please specify the correct column names using gene_col, lfc_col, padj_col parameters."
-            )
 
     def _prepare_data(self):
         self._df_raw = self.df.copy()
 
-        self._df_raw["neg_log10_padj"] = -np.log10(self._df_raw[self.padj_col])
+        # padj == 0 would give -log10(padj) = inf; floor it at the smallest positive float
+        padj = self._df_raw[self.padj_col].clip(lower=np.finfo(float).tiny)
+        self._df_raw["neg_log10_padj"] = -np.log10(padj)
 
         sig = self._df_raw[self.padj_col] <= self.padj_cutoff
         up = sig & (self._df_raw[self.lfc_col] >= self.lfc_cutoff)
@@ -553,30 +565,10 @@ class VolcanoPlot(BaseVolcanoPlot):
 def volcanoplot(
     df: pd.DataFrame,
     *,
-    gene_col: str = VolcanoPlot.DEFAULT_GENE_COL,
-    lfc_col: str = VolcanoPlot.DEFAULT_LFC_COL,
-    padj_col: str = VolcanoPlot.DEFAULT_PADJ_COL,
-    comparison_pair: str = VolcanoPlot.DEFAULT_COMPARISON_PAIR,
-    padj_cutoff: float = VolcanoPlot.DEFAULT_PADJ_CUTOFF,
-    lfc_cutoff: float = VolcanoPlot.DEFAULT_LFC_CUTOFF,
-    figsize: tuple[float, float] | None = None,
-    up_color: str = VolcanoPlot.DEFAULT_UP_COLOR,
-    dn_color: str = VolcanoPlot.DEFAULT_DN_COLOR,
-    ns_color: str = VolcanoPlot.DEFAULT_NS_COLOR,
-    dot_size: float = BaseVolcanoPlot.DEFAULT_DOT_SIZE,
-    dot_edgecolor: str = BaseVolcanoPlot.DEFAULT_DOT_EDGECOLOR,
-    dot_alpha: float = BaseVolcanoPlot.DEFAULT_DOT_ALPHA,
-    n_top: int = BaseVolcanoPlot.DEFAULT_N_TOP,
-    min_y: float = VolcanoPlot.DEFAULT_MIN_Y,
-    label_fontsize: int = BaseVolcanoPlot.DEFAULT_LABEL_FONTSIZE,
-    title_fontsize: int = VolcanoPlot.DEFAULT_TITLE_FONTSIZE,
-    annotate_fontsize: int = BaseVolcanoPlot.DEFAULT_ANNOTATE_FONTSIZE,
-    show_legend: bool = VolcanoPlot.DEFAULT_SHOW_LEGEND,
-    show_cutoff_lines: bool = VolcanoPlot.DEFAULT_SHOW_CUTOFF_LINES,
     show: bool = True,
     save: str | bool | None = None,
     return_fig: bool = False,
-    **kwds,
+    **kwargs,
 ) -> VolcanoPlot | None:
     """Make a volcano plot for differential expression results.
 
@@ -588,49 +580,12 @@ def volcanoplot(
     df
         DataFrame containing DEG results. Must have columns for gene names,
         log2 fold change, and adjusted p-values.
-    gene_col
-        Column name for gene names. Default is 'names'.
-        For scanpy output, use 'names'. For DESeq2 output, use 'gene' or 'gene_name'.
-    lfc_col
-        Column name for log2 fold change. Default is 'logfoldchanges'.
-        For scanpy output, use 'logfoldchanges'. For DESeq2 output, use 'log2FoldChange'.
-    padj_col
-        Column name for adjusted p-values. Default is 'pvals_adj'.
-        For scanpy output, use 'pvals_adj'. For DESeq2 output, use 'padj'.
-    comparison_pair
-        Comparison pair name for title.
-    padj_cutoff
-        Adjusted p-value cutoff for significance. Default is 0.05.
-    lfc_cutoff
-        Log2 fold change cutoff for significance. Default is 1.
-    figsize
-        Figure size as (width, height). Default is (6, 5).
-    up_color
-        Color for up-regulated genes. Default is 'firebrick'.
-    dn_color
-        Color for down-regulated genes. Default is 'steelblue'.
-    ns_color
-        Color for non-significant genes. Default is 'grey'.
-    dot_size
-        Size of scatter dots. Default is 25.
-    dot_edgecolor
-        Edge color of dots. Default is 'black'.
-    dot_alpha
-        Alpha transparency of dots. Default is 0.8.
-    n_top
-        Number of top genes to annotate per direction. Default is 20.
-    min_y
-        Minimum -log10(padj) for annotation. Default is 2.
-    label_fontsize
-        Font size for axis labels. Default is 10.
-    title_fontsize
-        Font size for title. Default is 12.
-    annotate_fontsize
-        Font size for gene annotations. Default is 8.
-    show_legend
-        Whether to show legend. Default is True.
-    show_cutoff_lines
-        Whether to show cutoff lines. Default is True.
+    **kwargs
+        Styling parameters, all forwarded to :class:`VolcanoPlot` (for example
+        ``gene_col``, ``lfc_col``, ``padj_col``, ``comparison_pair``,
+        ``padj_cutoff``, ``lfc_cutoff``, ``figsize``, ``up_color``, ``dn_color``,
+        ``ns_color``, ``dot_size``, ``n_top``, ``min_y``, ``show_legend``,
+        ``show_cutoff_lines``).
     show
         Whether to show the plot. Default is True.
     save
@@ -658,45 +613,12 @@ def volcanoplot(
     >>> volcanoplot(df, gene_col='gene', lfc_col='log2FoldChange', padj_col='padj')
 
     """
-    vp = VolcanoPlot(
-        df,
-        gene_col=gene_col,
-        lfc_col=lfc_col,
-        padj_col=padj_col,
-        comparison_pair=comparison_pair,
-        padj_cutoff=padj_cutoff,
-        lfc_cutoff=lfc_cutoff,
-        figsize=figsize,
-        up_color=up_color,
-        dn_color=dn_color,
-        ns_color=ns_color,
-        dot_size=dot_size,
-        dot_edgecolor=dot_edgecolor,
-        dot_alpha=dot_alpha,
-        n_top=n_top,
-        min_y=min_y,
-        label_fontsize=label_fontsize,
-        title_fontsize=title_fontsize,
-        annotate_fontsize=annotate_fontsize,
-        show_legend=show_legend,
-        show_cutoff_lines=show_cutoff_lines,
-        **kwds,
-    )
+    vp = VolcanoPlot(df, **kwargs)
 
     if return_fig:
         return vp
 
-    vp.make_figure()
-
-    if save is not None:
-        if isinstance(save, str):
-            plt.savefig(save, dpi=100, bbox_inches="tight")
-        else:
-            plt.savefig("volcanoplot.png", dpi=100, bbox_inches="tight")
-
-    if show:
-        plt.show()
-
+    _finish_plot(vp, show, save, "volcanoplot")
     return None
 
 
@@ -773,6 +695,11 @@ class GroupVolcanoPlot(BaseVolcanoPlot):
     DEFAULT_BACKGROUND_ALPHA = 0.15
     DEFAULT_MAX_LFC = 10
     DEFAULT_SHOW_SPINES = True
+    REQUIRED_COLS = (
+        ("gene_col", "gene names"),
+        ("lfc_col", "log fold change"),
+        ("group_col", "group/cell type"),
+    )
 
     def __init__(
         self,
@@ -781,6 +708,7 @@ class GroupVolcanoPlot(BaseVolcanoPlot):
         gene_col: str = BaseVolcanoPlot.DEFAULT_GENE_COL,
         lfc_col: str = BaseVolcanoPlot.DEFAULT_LFC_COL,
         group_col: str = DEFAULT_GROUP_COL,
+        groups: list[str] | None = None,
         figsize: tuple[float, float] | None = None,
         dot_size: float = 12,
         dot_edgecolor: str = BaseVolcanoPlot.DEFAULT_DOT_EDGECOLOR,
@@ -798,8 +726,9 @@ class GroupVolcanoPlot(BaseVolcanoPlot):
         max_lfc: float = DEFAULT_MAX_LFC,
         show_spines: bool = DEFAULT_SHOW_SPINES,
         palette: str | None = None,
-        **kwds,
     ):
+        if groups is not None:
+            df = df[df[group_col].isin(groups)].copy()
         self.group_col = group_col
         self.dot_edgelw = dot_edgelw
         self.jitter_width = jitter_width
@@ -829,17 +758,7 @@ class GroupVolcanoPlot(BaseVolcanoPlot):
             n_top=n_top,
             annotate_fontsize=annotate_fontsize,
             label_fontsize=label_fontsize,
-            **kwds,
         )
-
-    def _validate_columns(self):
-        required_cols = [self.gene_col, self.lfc_col, self.group_col]
-        missing_cols = [col for col in required_cols if col not in self.df.columns]
-        if missing_cols:
-            raise ValueError(
-                f"Missing required columns: {missing_cols}.\n"
-                f"Available columns: {self.df.columns.tolist()}"
-            )
 
     def _prepare_data(self):
         self._df_raw = self.df.copy()
@@ -988,21 +907,15 @@ class GroupVolcanoPlot(BaseVolcanoPlot):
                 )
             )
 
-        if len(texts) > 0:
-            try:
-                from adjustText import adjust_text
-                adjust_text(
-                    texts,
-                    ax=self.ax,
-                    ensure_inside_axes=True,
-                    expand_axes=False,
-                    arrowprops=dict(arrowstyle="-", color="grey", lw=0.5),
-                    force_text=(1, 2),
-                    force_points=(0.8, 0.8),
-                    lim=150,
-                )
-            except ImportError:
-                pass
+        self._adjust_texts(
+            texts,
+            ensure_inside_axes=True,
+            expand_axes=False,
+            expand_points=None,  # use adjustText's own default
+            force_text=(1, 2),
+            force_points=(0.8, 0.8),
+            lim=150,
+        )
 
         self.ax.grid(False)
         self.ax.set_xlim(-0.5, n - 0.5)
@@ -1055,30 +968,10 @@ class GroupVolcanoPlot(BaseVolcanoPlot):
 def group_volcano_plot(
     df: pd.DataFrame,
     *,
-    gene_col: str = GroupVolcanoPlot.DEFAULT_GENE_COL,
-    lfc_col: str = GroupVolcanoPlot.DEFAULT_LFC_COL,
-    group_col: str = GroupVolcanoPlot.DEFAULT_GROUP_COL,
-    figsize: tuple[float, float] | None = None,
-    dot_size: float = 12,
-    dot_edgecolor: str = BaseVolcanoPlot.DEFAULT_DOT_EDGECOLOR,
-    dot_edgelw: float = GroupVolcanoPlot.DEFAULT_DOT_EDGELW,
-    dot_alpha: float = 0.75,
-    jitter_width: float = GroupVolcanoPlot.DEFAULT_JITTER_WIDTH,
-    jitter_seed: int = GroupVolcanoPlot.DEFAULT_JITTER_SEED,
-    lfc_noise_std: float = GroupVolcanoPlot.DEFAULT_LFC_NOISE_STD,
-    n_top: int = 10,
-    annotate_fontsize: int = BaseVolcanoPlot.DEFAULT_ANNOTATE_FONTSIZE,
-    label_fontsize: int = BaseVolcanoPlot.DEFAULT_LABEL_FONTSIZE,
-    group_label_fontsize: int = GroupVolcanoPlot.DEFAULT_GROUP_LABEL_FONTSIZE,
-    show_background: bool = GroupVolcanoPlot.DEFAULT_SHOW_BACKGROUND,
-    background_alpha: float = GroupVolcanoPlot.DEFAULT_BACKGROUND_ALPHA,
-    max_lfc: float = GroupVolcanoPlot.DEFAULT_MAX_LFC,
-    show_spines: bool = GroupVolcanoPlot.DEFAULT_SHOW_SPINES,
-    palette: str | None = None,
     show: bool = True,
     save: str | bool | None = None,
     return_fig: bool = False,
-    **kwds,
+    **kwargs,
 ) -> GroupVolcanoPlot | None:
     """Make a group volcano plot for DEG results across multiple groups.
 
@@ -1090,46 +983,12 @@ def group_volcano_plot(
     df
         DataFrame from sc.get.rank_genes_groups_df(adata, None).
         Must contain columns: names, logfoldchanges, group.
-    gene_col
-        Column name for gene names. Default is 'names'.
-    lfc_col
-        Column name for log2 fold change. Default is 'logfoldchanges'.
-    group_col
-        Column name for group/cell type. Default is 'group'.
-    figsize
-        Figure size as (width, height). Default is (12, 6).
-    dot_size
-        Size of scatter dots. Default is 12.
-    dot_edgecolor
-        Edge color of dots. Default is 'black'.
-    dot_edgelw
-        Line width of dot edges. Default is 0.5.
-    dot_alpha
-        Alpha transparency of dots. Default is 0.75.
-    jitter_width
-        Width of jitter for x-axis. Default is 0.45.
-    jitter_seed
-        Random seed for reproducible jitter. Default is 42.
-    lfc_noise_std
-        Standard deviation of noise added to logfoldchanges. Default is 0.2.
-    n_top
-        Number of top/bottom genes to annotate per group. Default is 10.
-    annotate_fontsize
-        Font size for gene annotations. Default is 8.
-    label_fontsize
-        Font size for axis labels. Default is 10.
-    group_label_fontsize
-        Font size for group labels at bottom. Default is 10.
-    show_background
-        Whether to show gradient background. Default is True.
-    background_alpha
-        Alpha for gradient background. Default is 0.15.
-    max_lfc
-        Maximum absolute logfoldchange to display. Default is 10.
-    show_spines
-        Whether to show all spines. If False, only show left spine. Default is True.
-    palette
-        Color palette for groups. If None, uses tab10 colormap.
+    **kwargs
+        Styling parameters, all forwarded to :class:`GroupVolcanoPlot` (for
+        example ``gene_col``, ``lfc_col``, ``group_col``, ``figsize``,
+        ``dot_size``, ``jitter_width``, ``jitter_seed``, ``lfc_noise_std``,
+        ``n_top``, ``show_background``, ``max_lfc``, ``show_spines``,
+        ``palette``).
     show
         Whether to show the plot. Default is True.
     save
@@ -1150,43 +1009,10 @@ def group_volcano_plot(
     >>> group_volcano_plot(df)
 
     """
-    gvp = GroupVolcanoPlot(
-        df,
-        gene_col=gene_col,
-        lfc_col=lfc_col,
-        group_col=group_col,
-        figsize=figsize,
-        dot_size=dot_size,
-        dot_edgecolor=dot_edgecolor,
-        dot_edgelw=dot_edgelw,
-        dot_alpha=dot_alpha,
-        jitter_width=jitter_width,
-        jitter_seed=jitter_seed,
-        lfc_noise_std=lfc_noise_std,
-        n_top=n_top,
-        annotate_fontsize=annotate_fontsize,
-        label_fontsize=label_fontsize,
-        group_label_fontsize=group_label_fontsize,
-        show_background=show_background,
-        background_alpha=background_alpha,
-        max_lfc=max_lfc,
-        show_spines=show_spines,
-        palette=palette,
-        **kwds,
-    )
+    gvp = GroupVolcanoPlot(df, **kwargs)
 
     if return_fig:
         return gvp
 
-    gvp.make_figure()
-
-    if save is not None:
-        if isinstance(save, str):
-            plt.savefig(save, dpi=100, bbox_inches="tight")
-        else:
-            plt.savefig("group_volcano_plot.png", dpi=100, bbox_inches="tight")
-
-    if show:
-        plt.show()
-
+    _finish_plot(gvp, show, save, "group_volcano_plot")
     return None
