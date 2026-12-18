@@ -1,10 +1,9 @@
 """
 Test deg_diffpct_plot: load example data, plot all variants, save figures.
-Run:  python tests/test_deg_diffpct_plot.py
+Run:  python tests/manual_check_deg_diffpct_plot.py
 """
 
 import os
-import numpy as np
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
