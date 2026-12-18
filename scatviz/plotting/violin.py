@@ -9,14 +9,14 @@ from typing import List, Optional, Union
 
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 import scanpy as sc
 from anndata import AnnData
-from matplotlib.axes import Axes
 from matplotlib.colors import LinearSegmentedColormap
 from matplotlib.collections import PolyCollection
 from scipy.sparse import issparse
 
-from ..config import config
+from ._utils import save_show_return, set_colors_for_categorical_obs
 
 
 def violin(
@@ -142,15 +142,18 @@ def violin(
         axes = np.array([axes])
     axes = axes.flatten()
     
-    # Generate color palette if not exists
+    # Generate color palette if not exists (same colors scanpy's own plots would use)
     color_key = f"{groupby}_colors"
     if color_key not in adata.uns:
-        _ = sc.pl.umap(adata, color=groupby, show=False)
-        plt.close()
+        try:
+            from scanpy.plotting._tools.scatterplots import _set_colors_for_categorical_obs
+            _set_colors_for_categorical_obs(adata, groupby)
+        except ImportError:  # private scanpy helper was renamed/moved
+            set_colors_for_categorical_obs(adata, groupby)
     group_colors = adata.uns[color_key]
-    
+
     # Get categories
-    categories = adata.obs[groupby].cat.categories
+    categories = pd.Categorical(adata.obs[groupby]).categories
     n_categories = len(categories)
     
     # Plot each gene
@@ -220,7 +223,10 @@ def violin(
             x_centers = pos
             
             # Create colormap from group colors
-            cmap_data = [(i / (n_categories - 1), group_colors[i]) for i in range(n_categories)]
+            if n_categories > 1:
+                cmap_data = [(i / (n_categories - 1), group_colors[i]) for i in range(n_categories)]
+            else:
+                cmap_data = [(0.0, group_colors[0]), (1.0, group_colors[0])]
             cmap = LinearSegmentedColormap.from_list('group_cmap', cmap_data, N=256)
             
             y_min, y_max = ax.get_ylim()
@@ -248,18 +254,6 @@ def violin(
     # Remove extra subplots
     for j in range(n_genes, len(axes)):
         fig.delaxes(axes[j])
-    
-    # Save figure
-    if save is not None:
-        fig.savefig(save, dpi=config.figure_dpi, bbox_inches='tight')
-        print(f"Figure saved to {save}")
-    
-    # Show or return
-    if return_fig:
-        return fig
-    elif show:
-        plt.show()
-        return None
-    else:
-        return fig
+
+    return save_show_return(fig, save, show, return_fig, tight_layout=False, tight_bbox=True)
 
