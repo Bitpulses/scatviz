@@ -82,11 +82,11 @@ ScatViz requires the following packages (automatically installed):
 ## Quick Start
 
 ```python
-import scatviz as pys
+import scatviz as scv
 import scanpy as sc
 
 # load example data
-adata = pys.datasets.load_example_data()
+adata = scv.datasets.load_example_data()
 
 # add group annotation
 adata.obs["group"] = np.random.choice(
@@ -100,7 +100,7 @@ sc.pp.log1p(adata)
 adata
 
 # Visualize with ScatViz
-pys.pl.dimplot(
+scv.pl.dimplot(
         adata,
         figsize=(4, 3),
         color='clusters',
@@ -122,7 +122,7 @@ plt.show()
 
 ScatViz follows Scanpy's API convention with four main modules:
 
-### Plotting Module (`pys.pl`)
+### Plotting Module (`scv.pl`)
 
 Comprehensive visualization functions for single-cell data.
 
@@ -143,7 +143,7 @@ Comprehensive visualization functions for single-cell data.
 # Basic usage
 ## Fig1
 
-pys.pl.dimplot(
+scv.pl.dimplot(
         adata,
         figsize=(4, 3),
         color='clusters',
@@ -158,7 +158,7 @@ pys.pl.dimplot(
 ```python
 # mini_axis
 ## fig2
-pys.pl.dimplot(
+scv.pl.dimplot(
         adata,
         figsize=(4, 3),
         color='clusters',
@@ -172,7 +172,7 @@ pys.pl.dimplot(
 ```python
 # mini_axis and show_arrow
 ## fig3
-pys.pl.dimplot(
+scv.pl.dimplot(
         adata,
         figsize=(4, 3),
         color='clusters',
@@ -186,7 +186,7 @@ pys.pl.dimplot(
 ```python
 ## Fig4
 # Without minimal axis style
-pys.pl.dimplot(adata, color='clusters', basis='umap', figsize=(3, 3), mini_axis=False,show=False)
+scv.pl.dimplot(adata, color='clusters', basis='umap', figsize=(3, 3), mini_axis=False,show=False)
 plt.savefig('../umap_clusters_raw.png', dpi=300, bbox_inches='tight')
 plt.show()
 ```
@@ -195,7 +195,7 @@ plt.show()
 
 ```python
 # Split by group
-pys.pl.dimplot(
+scv.pl.dimplot(
         adata,
         color='clusters',
         splitby='group',
@@ -232,7 +232,7 @@ Visualize cell type composition across groups.
 
 ```python
 # Count plot
-pys.pl.cell_composition_plot(
+scv.pl.cell_composition_plot(
     adata,
     groupby='sample',
     plot_type='count',
@@ -240,7 +240,7 @@ pys.pl.cell_composition_plot(
 )
 
 # Stacked percentage plot
-pys.pl.cell_composition_plot(
+scv.pl.cell_composition_plot(
     adata,
     groupby=['sample', 'condition'],
     plot_type='stacked',
@@ -249,7 +249,7 @@ pys.pl.cell_composition_plot(
 )
 
 # Flow plot with smooth curves
-pys.pl.cell_composition_plot(
+scv.pl.cell_composition_plot(
     adata,
     groupby='timepoint',
     plot_type='flow',
@@ -260,8 +260,8 @@ pys.pl.cell_composition_plot(
 
 
 # Convenience wrappers
-pys.pl.barplot(adata, groupby='sample', color='cell_type')
-pys.pl.stacked_barplot(
+scv.pl.barplot(adata, groupby='sample', color='cell_type')
+scv.pl.stacked_barplot(
     adata,
     groupby='sample',
     color='cell_type',
@@ -279,7 +279,7 @@ Visualize cell type transitions between two categorical variables.
 
 ```python
 # Create Sankey plot
-pys.pl.sankeyplot(adata,left_col="group",right_col="clusters",show_flow_edge=True,show=False)
+scv.pl.sankeyplot(adata,left_col="group",right_col="clusters",show_flow_edge=True,show=False)
 plt.savefig('sankey_plot_group_to_clusters.png', dpi=300, bbox_inches='tight')
 plt.show()
 ```
@@ -293,7 +293,7 @@ plt.show()
 Enhanced violin plots with boxplot overlay and gradient background.
 
 ```python
-pys.pl.violin(
+scv.pl.violin(
     adata,
     var_names=['Gcg','Pyy','Ttr','Iapp','Gnas','Rbp4','Slc38a5','Slc25a5','Tmem27','Pcsk1n'],
     groupby='leiden',
@@ -313,7 +313,7 @@ Gene expression heatmaps with optional dendrogram.
 
 ```python
 
-hm = pys.pl.AnnotationHeatmap(
+hm = scv.pl.AnnotationHeatmap(
     adata, 
     genes=gene_list, 
     groupby='clusters',
@@ -347,7 +347,7 @@ hm.plot(
 Dot plots showing mean expression (color) and cell fraction (size).
 
 ```python
-pys.pl.dotplot(adata,
+scv.pl.dotplot(adata,
                var_names=top_markers['names'].tolist(),
                groupby='clusters',
                dot_shape='D',
@@ -366,7 +366,7 @@ plt.show()
 Compact stacked violin plots using seaborn FacetGrid.
 
 ```python
-pys.pl.stacked_violin(
+scv.pl.stacked_violin(
     adata,
     keys =gene_list[:9],
     bg_mode='row',bg_alpha=0.2,
@@ -384,7 +384,7 @@ plt.show()
 Visualize gene expression on dimensionality reduction embeddings.
 
 ```python
-pys.pl.gene_density_plot(adata, genes=['Dbi', 'Cldn3'], 
+scv.pl.gene_density_plot(adata, genes=['Dbi', 'Cldn3'], 
                     basis='umap', joint=True, only_jointed=False,
                     score_method='geometric_mean', cmap='viridis',show=False)
 
@@ -410,15 +410,15 @@ Publication-ready volcano plots with automatic annotation.
 
 ```python
 # Single group
-markers = pys.tl.find_markers(adata, groupby='leiden', groups=['0'])
-vp = pys.pl.VolcanoPlot(markers)
+markers = scv.tl.find_markers(adata, groupby='leiden', groups=['0'])
+vp = scv.pl.VolcanoPlot(markers)
 vp.style(up_color='firebrick', dn_color='steelblue')
 vp.annotate(n_top=20, min_y=5)
 vp.cutoffs(padj_cutoff=0.05, lfc_cutoff=1)
 vp.make_figure()
 
 # Using convenience function
-pys.pl.volcanoplot(markers, n_top=15, show=True)
+scv.pl.volcanoplot(markers, n_top=15, show=True)
 ```
 
 ##### Multi-Group Volcano Plot
@@ -427,7 +427,7 @@ Compare DE results across multiple groups in a single plot.
 
 ```python
 all_markers = sc.get.rank_genes_groups_df(adata, None)
-gvp = pys.pl.GroupVolcanoPlot(
+gvp = scv.pl.GroupVolcanoPlot(
     all_markers,
     groups=['0', '1', '2'],
     dot_size=12,
@@ -442,7 +442,7 @@ Visualize the relationship between differential percentage and significance.
 
 ```python
 de_df = sc.get.rank_genes_groups_df(adata, group='0')
-ddp = pys.pl.DegDiffPctPlot(
+ddp = scv.pl.DegDiffPctPlot(
     de_df,
     group_name='0',
     cmap='RdBu_r',
@@ -454,7 +454,7 @@ ddp.make_figure()
 
 ---
 
-### Tools Module (`pys.tl`)
+### Tools Module (`scv.tl`)
 
 Analytical tools for single-cell data processing.
 
@@ -468,7 +468,7 @@ Identify marker genes for each group using statistical tests.
 
 ```python
 # Find markers for all clusters
-markers = pys.tl.find_markers(
+markers = scv.tl.find_markers(
     adata,
     groupby='leiden',
     method='wilcoxon',           # Statistical test
@@ -482,7 +482,7 @@ markers = pys.tl.find_markers(
 markers_cluster_0 = markers[markers['group'] == '0']
 
 # Find top markers
-top_markers = pys.tl.find_markers(
+top_markers = scv.tl.find_markers(
     adata,
     groupby='leiden',
     n_genes=50,                  # Top N genes
@@ -499,7 +499,7 @@ top_markers = pys.tl.find_markers(
 
 ---
 
-### Utils Module (`pys.utils`)
+### Utils Module (`scv.utils`)
 
 Utility functions for data manipulation and I/O.
 
@@ -515,27 +515,27 @@ Utility functions for data manipulation and I/O.
 
 ```python
 # Read data
-adata = pys.utils.read_10x_mtx('path/to/mtx/')
-adata = pys.utils.read_h5ad('data.h5ad')
+adata = scv.utils.read_10x_mtx('path/to/mtx/')
+adata = scv.utils.read_h5ad('data.h5ad')
 
 # Merge datasets
-merged = pys.utils.merge_adata(
+merged = scv.utils.merge_adata(
     [adata1, adata2, adata3],
     batch_key='batch',
     join='inner'
 )
 
 # Normalize and transform
-pys.utils.normalize_counts(adata, target_sum=1e4)
-pys.utils.log_transform(adata, base=2)
+scv.utils.normalize_counts(adata, target_sum=1e4)
+scv.utils.log_transform(adata, base=2)
 
 # Subsample
-pys.utils.subsample_adata(adata, n_obs=10000, random_state=42)
+scv.utils.subsample_adata(adata, n_obs=10000, random_state=42)
 ```
 
 ---
 
-### Datasets Module (`pys.datasets`)
+### Datasets Module (`scv.datasets`)
 
 Example datasets for testing and demonstration.
 
@@ -547,10 +547,10 @@ Example datasets for testing and demonstration.
 
 ```python
 # Load real dataset
-adata = pys.datasets.load_pbmc3k()
+adata = scv.datasets.load_pbmc3k()
 
 # Simulate data for testing
-adata = pys.datasets.simulate_data(
+adata = scv.datasets.simulate_data(
     n_cells=1000,
     n_genes=2000,
     n_clusters=5,
@@ -561,18 +561,18 @@ adata = pys.datasets.simulate_data(
 
 ---
 
-### Settings (`pys.settings`)
+### Settings (`scv.settings`)
 
 Global configuration for consistent styling across all plots.
 
 ```python
-import scatviz as pys
+import scatviz as scv
 
 # View current settings
-print(pys.settings)
+print(scv.settings)
 
 # Modify settings
-pys.settings.set(
+scv.settings.set(
     figure_dpi=300,              # High-res output
     figure_format='pdf',         # Default format
     fontsize=12,                 # Base font size
@@ -584,7 +584,7 @@ pys.settings.set(
 )
 
 # Reset to defaults
-pys.settings.reset()
+scv.settings.reset()
 ```
 
 **Available Settings:**
