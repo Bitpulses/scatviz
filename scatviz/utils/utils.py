@@ -9,7 +9,6 @@ from pathlib import Path
 from typing import Optional, Union, List
 
 import numpy as np
-import pandas as pd
 from anndata import AnnData
 from scipy.sparse import issparse
 import scanpy as sc
@@ -175,14 +174,37 @@ def get_genes_in_region(
         chromosome: Chromosome name
         start: Start position
         end: End position
-        gene_id_col: Column with gene IDs
-        
+        gene_id_col: Unused; kept for backward compatibility (gene names are
+            taken from ``adata.var_names``)
+
+    Raises:
+        ValueError: If ``adata.var`` has no chromosome / start / end annotation
+            columns (recognized names: chromosome, chr, chr_name, Chromosome,
+            start, gene_start, Start, end, gene_stop, gene_end, End)
+
     Returns:
         List of gene names in the region
     """
-    # This is a placeholder - would need actual gene annotation
-    # For now, just return empty list
-    return []
+    # The annotation columns can be named in several ways; find what is available
+    column_candidates = {
+        'chromosome': ('chromosome', 'chr', 'chr_name', 'Chromosome'),
+        'start': ('start', 'gene_start', 'Start'),
+        'end': ('end', 'gene_stop', 'gene_end', 'End'),
+    }
+    columns = {}
+    for key, candidates in column_candidates.items():
+        columns[key] = next((c for c in candidates if c in adata.var.columns), None)
+    missing = [k for k, v in columns.items() if v is None]
+    if missing:
+        raise ValueError(
+            f"Gene annotation for {missing} not found in adata.var. Expected columns such as "
+            f"'chromosome', 'start', 'end'; available columns: {adata.var.columns.tolist()}"
+        )
+
+    var = adata.var
+    on_chrom = var[columns['chromosome']].astype(str) == str(chromosome)
+    overlaps = (var[columns['start']] <= end) & (var[columns['end']] >= start)
+    return var.index[on_chrom & overlaps].tolist()
 
 
 def normalize_counts(
