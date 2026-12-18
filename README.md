@@ -191,7 +191,7 @@ plt.savefig('../umap_clusters_raw.png', dpi=300, bbox_inches='tight')
 plt.show()
 ```
 
-![](figures/Fig1_4.png)
+![](figures/umap_clusters_mini_axis.png)
 
 ```python
 # Split by group
