@@ -5,15 +5,15 @@ This module contains helper functions used by plotting functions to handle
 common tasks such as color management, data validation, and figure setup.
 """
 
-from typing import Any, Dict, List, Optional, Tuple, Union
-from warnings import warn
+from pathlib import Path
+from typing import List, Optional, Tuple, Union
 
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from anndata import AnnData
+from matplotlib import colormaps
 from matplotlib.axes import Axes
-from matplotlib.colors import Colormap, ListedColormap
 from matplotlib.figure import Figure
 
 from ..config import config
@@ -72,16 +72,12 @@ def get_color_palette(
         
         if n_colors <= len(default_colors):
             return default_colors[:n_colors]
-        else:
-            # Extend with additional colors from tab20
-            from matplotlib import cm
-            tab20 = cm.get_cmap('tab20', n_colors)
-            return [plt.cm.colors.rgb2hex(tab20(i)) for i in range(n_colors)]
+        # Extend with additional colors from tab20
+        cmap = colormaps['tab20'].resampled(n_colors)
     else:
         # Use specified colormap
-        from matplotlib import cm
-        cmap = cm.get_cmap(color_map, n_colors)
-        return [plt.cm.colors.rgb2hex(cmap(i)) for i in range(n_colors)]
+        cmap = colormaps[color_map].resampled(n_colors)
+    return [plt.cm.colors.rgb2hex(cmap(i)) for i in range(n_colors)]
 
 
 def set_colors_for_categorical_obs(
@@ -109,7 +105,7 @@ def set_colors_for_categorical_obs(
         return
     
     # Get categories
-    if pd.api.types.is_categorical_dtype(adata.obs[key]):
+    if isinstance(adata.obs[key].dtype, pd.CategoricalDtype):
         categories = adata.obs[key].cat.categories
     else:
         categories = adata.obs[key].unique()
@@ -222,8 +218,13 @@ def save_figure(
     if filename is None:
         return
     
+    # Only fall back to the configured format when the filename has no usable
+    # extension; an explicit `format` would otherwise override e.g. "plot.png"
     if format is None:
-        format = config.figure_format
+        suffix = Path(filename).suffix.lstrip('.').lower()
+        has_extension = bool(suffix) and suffix in fig.canvas.get_supported_filetypes()
+        if not has_extension:
+            format = config.figure_format
     
     if dpi is None:
         dpi = config.figure_dpi
@@ -238,6 +239,98 @@ def save_figure(
     
     fig.savefig(filename, format=format, dpi=dpi, **kwargs)
     print(f"Figure saved to {filename}")
+
+
+def save_show_return(
+    fig: Figure,
+    save: Optional[str] = None,
+    show: bool = True,
+    return_fig: bool = False,
+    *,
+    tight_layout: bool = True,
+    tight_bbox: bool = False,
+) -> Optional[Figure]:
+    """
+    Shared "save / show / return" tail used by the plotting functions.
+
+    Parameters:
+        fig: Matplotlib figure object
+        save: Filename to save the figure to (None skips saving)
+        show: Whether to display the figure (a tight layout is applied first)
+        return_fig: Whether to return the figure object instead of showing it
+        tight_layout: Whether to call ``plt.tight_layout()`` before showing
+        tight_bbox: Save with ``bbox_inches='tight'`` instead of the global save config
+
+    Returns:
+        The figure if ``return_fig`` is True or neither showing nor saving is requested
+    """
+    if save is not None:
+        if tight_bbox:
+            fig.savefig(save, dpi=config.figure_dpi, bbox_inches='tight')
+            print(f"Figure saved to {save}")
+        else:
+            save_figure(fig, save)
+
+    if return_fig:
+        return fig
+    if show:
+        if tight_layout:
+            plt.tight_layout()
+        plt.show()
+        return None
+    return fig
+
+
+def get_group_mean_expression(
+    adata: AnnData,
+    var_names: Union[str, List[str]],
+    groupby: str,
+    layer: Optional[str] = None,
+    use_raw: bool = False,
+) -> pd.DataFrame:
+    """
+    Mean expression of ``var_names`` per group of ``adata.obs[groupby]``.
+
+    Shared by heatmap, matrixplot and tracksplot. The rows follow the
+    category order when ``groupby`` is categorical (sorted strings otherwise).
+
+    Returns:
+        DataFrame with one row per group and one column per gene
+    """
+    var_names = [var_names] if isinstance(var_names, str) else list(var_names)
+
+    groups = adata.obs[groupby]
+    if not isinstance(groups.dtype, pd.CategoricalDtype):
+        groups = groups.astype(str)
+
+    expr_df = pd.DataFrame(
+        get_obs_values(adata, var_names, layer=layer, use_raw=use_raw),
+        index=adata.obs_names, columns=var_names,
+    )
+    expr_df[groupby] = groups.values
+
+    return expr_df.groupby(groupby, observed=True)[var_names].mean()
+
+
+def scale_expression(plot_df: pd.DataFrame, standard_scale: Optional[str], groupby: Optional[str] = None) -> pd.DataFrame:
+    """
+    Min-max scale a group x gene expression matrix.
+
+    Parameters:
+        plot_df: Expression matrix (rows: groups or cells, columns: genes)
+        standard_scale: ``'var'`` scales each gene (column), ``'group'`` (or
+            ``'obs'``) scales each row; None leaves the values unchanged
+        groupby: Only meaningful for ``'group'``: without a grouping each row is
+            a single cell, so the data are left unchanged (heatmap behaviour)
+    """
+    if standard_scale == 'var':
+        # Standardize per gene (column)
+        plot_df = (plot_df - plot_df.min()) / (plot_df.max() - plot_df.min())
+    elif standard_scale in ('group', 'obs') and (standard_scale == 'obs' or groupby is not None):
+        # Standardize per group / cell (row)
+        plot_df = plot_df.sub(plot_df.min(axis=1), axis=0)
+        plot_df = plot_df.div(plot_df.max(axis=1) - plot_df.min(axis=1), axis=0)
+    return plot_df
 
 
 def get_obs_values(
@@ -346,10 +439,7 @@ def add_colorbar(
     Returns:
         Colorbar object
     """
-    from matplotlib.cm import ScalarMappable
-    from matplotlib.colors import Normalize
-    
-    sm = ScalarMappable(cmap=kwargs.get('cmap', config.color_map))
+    sm = plt.cm.ScalarMappable(cmap=kwargs.get('cmap', config.color_map))
     sm.set_array([])
     
     cbar = plt.colorbar(sm, ax=ax, orientation=orientation, **kwargs)
