@@ -5,23 +5,20 @@ This module provides functions for creating heatmaps to visualize
 gene expression patterns across cell groups.
 """
 
-from typing import Any, Dict, List, Optional, Tuple, Union
+from typing import List, Optional, Tuple, Union
 
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import seaborn as sns
 from anndata import AnnData
-from matplotlib.axes import Axes
-from matplotlib.colors import Normalize
+from matplotlib.colors import Normalize, TwoSlopeNorm
 
 from ._utils import (
-    format_axes,
-    get_color_palette,
+    get_group_mean_expression,
     get_obs_values,
-    save_figure,
-    set_colors_for_categorical_obs,
-    setup_axes,
+    scale_expression,
+    save_show_return,
     validate_anndata,
 )
 from ..config import config
@@ -60,7 +57,8 @@ def heatmap(
         groupby: Key in adata.obs to group cells by
         layer: Layer in adata.layers to use
         use_raw: Whether to use adata.raw
-        standard_scale: Standardize expression ('var', 'obs', 'group')
+        standard_scale: Standardize expression ('var': per gene (column); 'obs' or
+            'group': per group (row), the latter only when ``groupby`` is given)
         swap_axes: Whether to swap x and y axes
         show_gene_labels: Whether to show gene names
         show_group_labels: Whether to show group labels
@@ -91,8 +89,9 @@ def heatmap(
     if isinstance(var_names, str):
         var_names = [var_names]
     
-    # Check genes exist
-    missing_genes = [g for g in var_names if g not in adata.var_names]
+    # Check genes exist (against adata.raw when use_raw is set)
+    available_genes = adata.raw.var_names if use_raw and adata.raw is not None else adata.var_names
+    missing_genes = [g for g in var_names if g not in available_genes]
     if missing_genes:
         raise ValueError(f"Genes not found: {missing_genes}")
     
@@ -115,39 +114,23 @@ def heatmap(
             print(f"Too many cells ({adata.n_obs}), sampling to 1000")
             sample_idx = np.random.choice(adata.n_obs, 1000, replace=False)
             plot_df = plot_df.iloc[sample_idx]
-        
-        group_labels = None
     else:
-        # Aggregate by group
         if groupby not in adata.obs.columns:
             raise ValueError(f"'{groupby}' not found in adata.obs")
-        
-        expr_data = get_obs_values(adata, var_names, layer=layer, use_raw=use_raw)
-        expr_df = pd.DataFrame(
-            expr_data,
-            index=adata.obs_names,
-            columns=var_names
-        )
-        expr_df[groupby] = adata.obs[groupby].astype(str)
-        
+
         # Calculate mean expression per group
-        plot_df = expr_df.groupby(groupby).mean()
-        
-        group_labels = plot_df.index.tolist()
+        plot_df = get_group_mean_expression(adata, var_names, groupby, layer=layer, use_raw=use_raw)
     
     # Standardize if requested
-    if standard_scale == 'var':
-        # Standardize per gene (column)
-        plot_df = (plot_df - plot_df.min()) / (plot_df.max() - plot_df.min())
-    elif standard_scale == 'obs':
-        # Standardize per cell (row)
-        plot_df = plot_df.sub(plot_df.min(axis=1), axis=0)
-        plot_df = plot_df.div(plot_df.max(axis=1) - plot_df.min(axis=1), axis=0)
-    elif standard_scale == 'group':
-        # Standardize per group
-        if groupby is not None:
-            plot_df = plot_df.sub(plot_df.min(axis=0), axis=1)
-            plot_df = plot_df.div(plot_df.max(axis=0) - plot_df.min(axis=0), axis=1)
+    plot_df = scale_expression(plot_df, standard_scale, groupby=groupby)
+
+    # Order the rows by a hierarchical clustering when a dendrogram is requested,
+    # so that the dendrogram drawn next to the heatmap matches the row order
+    row_linkage = None
+    if dendrogram and groupby is not None:
+        from scipy.cluster.hierarchy import linkage, leaves_list
+        row_linkage = linkage(np.asarray(plot_df, dtype=float), method='average')
+        plot_df = plot_df.iloc[leaves_list(row_linkage)]
     
     # Swap axes if requested
     if swap_axes:
@@ -156,11 +139,13 @@ def heatmap(
     # Handle NaN values
     plot_df = plot_df.fillna(0)
     
-    # Set default color scale
-    if vmin is None:
-        vmin = plot_df.values.min()
-    if vmax is None:
-        vmax = plot_df.values.max()
+    # Set default color scale. With a diverging colormap (vcenter) the limits are
+    # left to TwoSlopeNorm, which needs vmin/vmax=None to autoscale them itself
+    if vcenter is None:
+        if vmin is None:
+            vmin = plot_df.values.min()
+        if vmax is None:
+            vmax = plot_df.values.max()
     
     # Setup figure
     if figsize is None:
@@ -170,8 +155,6 @@ def heatmap(
     fig, ax = plt.subplots(figsize=figsize, dpi=config.figure_dpi)
     
     # Handle normalization
-    from matplotlib.colors import TwoSlopeNorm
-    
     if vcenter is not None:
         norm = TwoSlopeNorm(vmin=vmin, vcenter=vcenter, vmax=vmax)
     else:
@@ -200,37 +183,25 @@ def heatmap(
     if len(var_names) > 10:
         plt.xticks(rotation=90)
     
-    # Add dendrogram if requested
-    if dendrogram and groupby is not None:
-        # Add dendrogram on the side
-        from scipy.cluster.hierarchy import linkage, dendrogram as create_dendrogram
-        
-        # Calculate linkage
-        Z = linkage(plot_df, method='average')
+    # Add dendrogram if requested (only meaningful when the groups are on the rows)
+    if row_linkage is not None and not swap_axes:
+        from scipy.cluster.hierarchy import dendrogram as create_dendrogram
         
         # Create dendrogram axes
         dendro_ax = fig.add_axes([0, 0.2, 0.1, 0.6])
         create_dendrogram(
-            plot_df,
+            row_linkage,
             orientation='left',
             ax=dendro_ax,
             color_threshold=0,
-            above_threshold_color='black'
+            above_threshold_color='black',
+            no_labels=True,
         )
+        # leaves of a left-oriented dendrogram start at the bottom; the heatmap
+        # rows start at the top, so flip the dendrogram to line both up
+        dendro_ax.invert_yaxis()
         dendro_ax.set_xticks([])
         dendro_ax.set_yticks([])
         dendro_ax.set_frame_on(False)
     
-    # Save figure
-    if save is not None:
-        save_figure(fig, save)
-    
-    # Show or return
-    if return_fig:
-        return fig
-    elif show:
-        plt.tight_layout()
-        plt.show()
-        return None
-    else:
-        return fig
+    return save_show_return(fig, save, show, return_fig)
