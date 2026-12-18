@@ -71,6 +71,7 @@ ScatViz requires the following packages (automatically installed):
 - `matplotlib>=3.6.0`
 - `seaborn>=0.12.0`
 - `scanpy>=1.9.0`
+- `scikit-learn>=1.1.0`
 
 **Optional dependencies:**
 
@@ -84,6 +85,8 @@ ScatViz requires the following packages (automatically installed):
 ```python
 import scatviz as scv
 import scanpy as sc
+import numpy as np
+import matplotlib.pyplot as plt
 
 # load example data
 adata = scv.datasets.load_example_data()
@@ -235,36 +238,32 @@ Visualize cell type composition across groups.
 scv.pl.cell_composition_plot(
     adata,
     groupby='sample',
-    plot_type='count',
-    color='cell_type'
+    plot_type='count'
 )
 
-# Stacked percentage plot
+# Stacked percentage plot (two keys: outer group, inner group)
 scv.pl.cell_composition_plot(
     adata,
-    groupby=['sample', 'condition'],
+    groupby=['sample', 'cell_type'],
     plot_type='stacked',
-    color='cell_type',
     percentage=True
 )
 
 # Flow plot with smooth curves
 scv.pl.cell_composition_plot(
     adata,
-    groupby='timepoint',
+    groupby=['timepoint', 'cell_type'],
     plot_type='flow',
-    color='cell_type',
     smooth=True,
-    curvature=6.0
+    curvature=3.0
 )
 
 
 # Convenience wrappers
-scv.pl.barplot(adata, groupby='sample', color='cell_type')
+scv.pl.barplot(adata, groupby='sample')
 scv.pl.stacked_barplot(
     adata,
-    groupby='sample',
-    color='cell_type',
+    groupby=['sample', 'cell_type'],
     percentage=True
 )
 ```
@@ -444,7 +443,6 @@ Visualize the relationship between differential percentage and significance.
 de_df = sc.get.rank_genes_groups_df(adata, group='0')
 ddp = scv.pl.DegDiffPctPlot(
     de_df,
-    group_name='0',
     cmap='RdBu_r',
     n_top=15,
     min_diff_pct=0.4
@@ -510,8 +508,8 @@ Utility functions for data manipulation and I/O.
 | `write_h5ad`       | Write h5ad file                | `None`       |
 | `merge_adata`      | Merge multiple AnnData objects | `AnnData`    |
 | `subsample_adata`  | Subsample cells                | `AnnData`    |
-| `normalize_counts` | CPM normalization              | `np.ndarray` |
-| `log_transform`    | Log transformation             | `np.ndarray` |
+| `normalize_counts` | CPM normalization              | `AnnData` or `np.ndarray` (depending on `inplace`) |
+| `log_transform`    | Log transformation             | `AnnData` or `np.ndarray` (depending on `inplace`) |
 
 ```python
 # Read data
@@ -542,7 +540,7 @@ Example datasets for testing and demonstration.
 | Function              | Description             | Returns     |
 | --------------------- | ----------------------- | ----------- |
 | `load_pbmc3k`       | Load PBMC 3k dataset    | `AnnData` |
-| `load_example_data` | Generate example data   | `AnnData` |
+| `load_example_data` | Load the local example data | `AnnData` |
 | `simulate_data`     | Simulate scRNA-seq data | `AnnData` |
 
 ```python
@@ -561,7 +559,7 @@ adata = scv.datasets.simulate_data(
 
 ---
 
-### Settings (`scv.settings`)
+### Settings (`scv.config`)
 
 Global configuration for consistent styling across all plots.
 
@@ -569,10 +567,10 @@ Global configuration for consistent styling across all plots.
 import scatviz as scv
 
 # View current settings
-print(scv.settings)
+print(scv.config)
 
 # Modify settings
-scv.settings.set(
+scv.config.set(
     figure_dpi=300,              # High-res output
     figure_format='pdf',         # Default format
     fontsize=12,                 # Base font size
@@ -584,7 +582,7 @@ scv.settings.set(
 )
 
 # Reset to defaults
-scv.settings.reset()
+scv.config.reset()
 ```
 
 **Available Settings:**
