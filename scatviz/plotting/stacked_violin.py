@@ -1,17 +1,19 @@
-"""Test script for stacked_violin with pancreas data (show=True)"""
-import sys
-import scanpy as sc
+"""
+Stacked violin plots for gene expression
+
+The violins of several genes are stacked vertically (or horizontally when
+``swap_axes`` is used), sharing one categorical axis, which makes the
+expression of many genes across groups easy to compare.
+"""
 import matplotlib.pyplot as plt
-import pandas as pd
 from scanpy.get import obs_df as sc_get_obs_df
-from scanpy import read as sc_read
 from anndata import AnnData
 import seaborn as sns
 from typing import Union,Optional, List, Dict
 
 def stacked_violin(adata: AnnData,
-                   keys: Optional[Union[str, List[str]]] = None, 
-                   groupby: Optional[str] = None,
+                   keys: Union[str, List[str]],
+                   groupby: str,
                    use_raw: bool=False,
                    layer: Optional[str] = None,
                    only_boxplot: bool=False, 
@@ -40,8 +42,7 @@ def stacked_violin(adata: AnnData,
     keys
         Variables to plot (e.g., gene names or obs columns). Can be a single string or a list.
     groupby
-        The key of the observation grouping to consider (e.g., 'cell_type' or 'cluster').
-    use_raw
+        The key of the observation grouping to consider (e.g., 'cell_type' or 'cluster').    use_raw
         Use `adata.raw` for plotting. Default is False.
     layer
         Name of the AnnData object layer that wants to be plotted. If None, uses `adata.X`.
@@ -104,8 +105,6 @@ def stacked_violin(adata: AnnData,
     )
     df_melted = df_expr.melt(id_vars=groupby, var_name=row_var, value_name=value_var)
 
-    print(df_melted.head())
-
     # 1. Determine variable mapping
     actual_row = col_var if swap_axes else row_var
     actual_x = row_var if swap_axes else col_var
@@ -121,8 +120,14 @@ def stacked_violin(adata: AnnData,
 
     # 3. Initialize FacetGrid
     hue_col = actual_row if violin_color_by == "row" else actual_x
+    # The palette must hold one color per hue level; with violin_color_by="column"
+    # those are the x categories (columns), not the rows
+    if isinstance(palette, dict):
+        grid_palette = palette
+    else:
+        grid_palette = sns.color_palette(palette, n_colors=len(df_melted[hue_col].unique()))
     g = sns.FacetGrid(df_melted, row=actual_row, hue=hue_col, 
-                    palette=palette, aspect=aspect, height=height, sharey=False)
+                    palette=grid_palette, aspect=aspect, height=height, sharey=False)
     if figsize is not None:
         g.figure.set_size_inches(figsize)
     x_order = list(unique_x)
