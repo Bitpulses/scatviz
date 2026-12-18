@@ -7,10 +7,12 @@ and demonstration purposes.
 
 from .datasets import (
     load_pbmc3k,
-    load_example_data
+    load_example_data,
+    simulate_data,
 )
 
 __all__ = [
     "load_pbmc3k",
-    "load_example_data"
+    "load_example_data",
+    "simulate_data",
 ]
