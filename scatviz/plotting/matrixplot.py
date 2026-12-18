@@ -8,14 +8,12 @@ gene expression as a matrix with color-coded expression levels.
 from typing import Optional, Union, List
 
 import matplotlib.pyplot as plt
-import numpy as np
-import pandas as pd
-import seaborn as sns
 from anndata import AnnData
 
 from ._utils import (
-    get_obs_values,
-    save_figure,
+    get_group_mean_expression,
+    scale_expression,
+    save_show_return,
     validate_anndata,
 )
 from ..config import config
@@ -63,20 +61,11 @@ def matrixplot(
     if isinstance(var_names, str):
         var_names = [var_names]
     
-    # Get expression data
-    expr_data = get_obs_values(adata, var_names, layer=layer, use_raw=use_raw)
-    expr_df = pd.DataFrame(expr_data, index=adata.obs_names, columns=var_names)
-    expr_df[groupby] = adata.obs[groupby].astype(str)
-    
-    # Aggregate by group
-    plot_df = expr_df.groupby(groupby)[var_names].mean()
-    
+    # Get expression data aggregated by group
+    plot_df = get_group_mean_expression(adata, var_names, groupby, layer=layer, use_raw=use_raw)
+
     # Standardize if requested
-    if standard_scale == 'var':
-        plot_df = (plot_df - plot_df.min()) / (plot_df.max() - plot_df.min())
-    elif standard_scale == 'group':
-        plot_df = plot_df.sub(plot_df.min(axis=1), axis=0)
-        plot_df = plot_df.div(plot_df.max(axis=1) - plot_df.min(axis=1), axis=0)
+    plot_df = scale_expression(plot_df, standard_scale, groupby=groupby)
     
     # Swap axes if requested
     if swap_axes:
@@ -95,36 +84,16 @@ def matrixplot(
     # Plot matrix
     im = ax.imshow(plot_df.values, cmap=cmap, aspect='auto', **kwargs)
     
-    # Set ticks
-    if swap_axes:
-        ax.set_xticks(range(n_cols))
-        ax.set_xticklabels(plot_df.columns, rotation=90)
-        ax.set_yticks(range(n_rows))
-        ax.set_yticklabels(plot_df.index)
-        ax.set_xlabel(groupby)
-        ax.set_ylabel('Gene')
-    else:
-        ax.set_xticks(range(n_cols))
-        ax.set_xticklabels(plot_df.columns, rotation=90)
-        ax.set_yticks(range(n_rows))
-        ax.set_yticklabels(plot_df.index)
-        ax.set_xlabel('Gene')
-        ax.set_ylabel(groupby)
+    # Set ticks (columns hold the genes unless the axes were swapped)
+    ax.set_xticks(range(n_cols))
+    ax.set_xticklabels(plot_df.columns, rotation=90)
+    ax.set_yticks(range(n_rows))
+    ax.set_yticklabels(plot_df.index)
+    ax.set_xlabel(groupby if swap_axes else 'Gene')
+    ax.set_ylabel('Gene' if swap_axes else groupby)
     
     # Add colorbar
     cbar = plt.colorbar(im, ax=ax, shrink=0.6)
     cbar.set_label('Expression', fontsize=config.fontsize - 2)
     
-    # Save figure
-    if save is not None:
-        save_figure(fig, save)
-    
-    # Show or return
-    if return_fig:
-        return fig
-    elif show:
-        plt.tight_layout()
-        plt.show()
-        return None
-    else:
-        return fig
+    return save_show_return(fig, save, show, return_fig)
