@@ -3,13 +3,13 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-import numpy as np
 import pandas as pd
+import matplotlib
 import matplotlib.pyplot as plt
+from matplotlib.colors import Colormap
 from matplotlib.path import Path
 import matplotlib.patches as patches
 
-from scanpy import logging as logg
 from scanpy._utils import _empty
 from scanpy.plotting._utils import savefig_or_show
 
@@ -19,7 +19,6 @@ if TYPE_CHECKING:
 
     from anndata import AnnData
     from matplotlib.axes import Axes
-    from matplotlib.colors import Colormap
 
     from scanpy._utils import Empty
     from scanpy.plotting._utils import ColorLike
@@ -189,11 +188,14 @@ class SankeyPlot:
 
         self._prepare_data()
 
+        if kwds:
+            self.style(**kwds)
+
     def _prepare_data(self):
         df = self.adata.obs[[self.left_col, self.right_col]].copy()
 
         for col in [self.left_col, self.right_col]:
-            if not pd.api.types.is_categorical_dtype(df[col]):
+            if not isinstance(df[col].dtype, pd.CategoricalDtype):
                 df[col] = df[col].astype("category")
 
         self._counts = df.groupby([self.left_col, self.right_col], observed=True).size().reset_index(name="count")
@@ -205,7 +207,7 @@ class SankeyPlot:
         if self.left_order is not None:
             left_labels = list(self.left_order)
         elif self.sort_left == "size":
-            left_sizes = self._counts.groupby(self.left_col)["count"].sum()
+            left_sizes = self._counts.groupby(self.left_col, observed=True)["count"].sum()
             left_labels = left_sizes.sort_values(ascending=False).index.tolist()
         elif self.sort_left == "name":
             left_labels = sorted(left_labels)
@@ -213,7 +215,7 @@ class SankeyPlot:
         if self.right_order is not None:
             right_labels = list(self.right_order)
         elif self.sort_right == "size":
-            right_sizes = self._counts.groupby(self.right_col)["count"].sum()
+            right_sizes = self._counts.groupby(self.right_col, observed=True)["count"].sum()
             right_labels = right_sizes.sort_values(ascending=False).index.tolist()
         elif self.sort_right == "name":
             right_labels = sorted(right_labels)
@@ -224,18 +226,28 @@ class SankeyPlot:
         self.left_colors = self._get_colors(self.left_col, left_labels, self._left_colors_input)
         self.right_colors = self._get_colors(self.right_col, right_labels, self._right_colors_input)
 
-    def _get_colors(self, col_name: str, labels: list, colors_input: Mapping[str, ColorLike] | None):
-        if colors_input is not None:
-            return {label: colors_input.get(label, plt.cm.get_cmap(self.cmap)(i)) for i, label in enumerate(labels)}
+    def _resolved_cmap(self, n_colors: int) -> Colormap:
+        if isinstance(self.cmap, Colormap):
+            return self.cmap if self.cmap.N >= n_colors else self.cmap.resampled(n_colors)
+        return matplotlib.colormaps[self.cmap].resampled(n_colors)
 
+    def _get_colors(self, col_name: str, labels: list, colors_input: Mapping[str, ColorLike] | None):
+        cmap = self._resolved_cmap(len(labels))
+        default = {label: cmap(i) for i, label in enumerate(labels)}
+
+        if colors_input is not None:
+            return {label: colors_input.get(label, default[label]) for label in labels}
+
+        # Colors stored in adata.uns follow the category order of the column, which
+        # can differ from the (sorted) order the labels are drawn in -> map by name
         uns_key = f"{col_name}_colors"
         if uns_key in self.adata.uns:
             stored_colors = self.adata.uns[uns_key]
-            return {label: stored_colors[i] if i < len(stored_colors) else plt.cm.get_cmap(self.cmap)(i)
-                    for i, label in enumerate(labels)}
+            categories = list(self.adata.obs[col_name].astype('category').cat.categories)
+            by_name = dict(zip(categories, stored_colors))
+            return {label: by_name.get(label, default[label]) for label in labels}
 
-        cmap = plt.cm.get_cmap(self.cmap, len(labels))
-        return {label: cmap(i) for i, label in enumerate(labels)}
+        return default
 
     def style(
         self,
@@ -359,68 +371,17 @@ class SankeyPlot:
         import matplotlib.pyplot as plt
 
         if self.fig is None:
-            self.fig, self.ax = plt.subplots(figsize=self.figsize)
+            if self.ax is not None:
+                # plot on the axes supplied by the caller
+                self.fig = self.ax.figure
+            else:
+                self.fig, self.ax = plt.subplots(figsize=self.figsize)
 
         gap = self.gap_ratio * self._total_cells
         width = self.bar_width
 
-        left_pos = {}
-        curr_y = 0
-        for label in self.left_labels:
-            sub_total = self._counts[self._counts[self.left_col] == label]["count"].sum()
-            if sub_total == 0:
-                continue
-            left_pos[label] = (curr_y, curr_y + sub_total)
-            self.ax.add_patch(
-                plt.Rectangle(
-                    (0, curr_y), width, sub_total,
-                    facecolor=self.left_colors[label],
-                    edgecolor=self.bar_edge_color,
-                    linewidth=self.bar_edge_lw,
-                    alpha=self.bar_alpha,
-                    zorder=3
-                )
-            )
-            self.ax.text(
-                -self.label_offset, curr_y + sub_total / 2, label,
-                ha="right", va="center", fontsize=self.label_fontsize
-            )
-            if self.show_counts:
-                self.ax.text(
-                    width / 2, curr_y + sub_total / 2, f"n={sub_total}",
-                    ha="center", va="center", fontsize=self.count_fontsize, color="white"
-                )
-            curr_y += sub_total + gap
-        max_y_left = curr_y - gap
-
-        right_pos = {}
-        curr_y = 0
-        for label in self.right_labels:
-            sub_total = self._counts[self._counts[self.right_col] == label]["count"].sum()
-            if sub_total == 0:
-                continue
-            right_pos[label] = (curr_y, curr_y + sub_total)
-            self.ax.add_patch(
-                plt.Rectangle(
-                    (2, curr_y), width, sub_total,
-                    facecolor=self.right_colors[label],
-                    edgecolor=self.bar_edge_color,
-                    linewidth=self.bar_edge_lw,
-                    alpha=self.bar_alpha,
-                    zorder=3
-                )
-            )
-            self.ax.text(
-                2 + width + self.label_offset, curr_y + sub_total / 2, label,
-                ha="left", va="center", fontsize=self.label_fontsize
-            )
-            if self.show_counts:
-                self.ax.text(
-                    2 + width / 2, curr_y + sub_total / 2, f"n={sub_total}",
-                    ha="center", va="center", fontsize=self.count_fontsize, color="white"
-                )
-            curr_y += sub_total + gap
-        max_y_right = curr_y - gap
+        left_pos, max_y_left = self._draw_bars(self.left_col, self.left_labels, self.left_colors, x=0, gap=gap)
+        right_pos, max_y_right = self._draw_bars(self.right_col, self.right_labels, self.right_colors, x=2, gap=gap)
 
         left_used = {l: 0 for l in self.left_labels}
         right_used = {r: 0 for r in self.right_labels}
@@ -430,7 +391,7 @@ class SankeyPlot:
 
         for _, row in self._counts.iterrows():
             l, r, c = row[self.left_col], row[self.right_col], row["count"]
-            if c <= self.min_flow_size:
+            if c < self.min_flow_size:
                 continue
 
             if l not in left_pos or r not in right_pos:
@@ -473,6 +434,40 @@ class SankeyPlot:
         if self.title is not None:
             self.ax.set_title(self.title, fontsize=14)
 
+    def _draw_bars(self, col: str, labels: list, colors: Mapping[str, ColorLike], *, x: float, gap: float):
+        """Draw the category bars of one side; returns ``{label: (y0, y1)}`` and the top y."""
+        width = self.bar_width
+        is_left = x == 0
+        pos = {}
+        curr_y = 0
+        for label in labels:
+            sub_total = self._counts[self._counts[col] == label]["count"].sum()
+            if sub_total == 0:
+                continue
+            pos[label] = (curr_y, curr_y + sub_total)
+            self.ax.add_patch(
+                plt.Rectangle(
+                    (x, curr_y), width, sub_total,
+                    facecolor=colors[label],
+                    edgecolor=self.bar_edge_color,
+                    linewidth=self.bar_edge_lw,
+                    alpha=self.bar_alpha,
+                    zorder=3
+                )
+            )
+            self.ax.text(
+                x - self.label_offset if is_left else x + width + self.label_offset,
+                curr_y + sub_total / 2, label,
+                ha="right" if is_left else "left", va="center", fontsize=self.label_fontsize
+            )
+            if self.show_counts:
+                self.ax.text(
+                    x + width / 2, curr_y + sub_total / 2, f"n={sub_total}",
+                    ha="center", va="center", fontsize=self.count_fontsize, color="white"
+                )
+            curr_y += sub_total + gap
+        return pos, curr_y - gap
+
     def make_figure(self):
         """Make the Sankey plot figure."""
         self._make_figure()
@@ -484,34 +479,10 @@ def sankeyplot(
     left_col: str,
     right_col: str,
     *,
-    title: str | None = None,
-    figsize: tuple[float, float] | None = None,
-    ax: Axes | None = None,
-    left_colors: Mapping[str, ColorLike] | None = None,
-    right_colors: Mapping[str, ColorLike] | None = None,
-    cmap: str | Colormap | None = None,
-    bar_width: float = SankeyPlot.DEFAULT_BAR_WIDTH,
-    gap_ratio: float = SankeyPlot.DEFAULT_GAP_RATIO,
-    flow_alpha: float = SankeyPlot.DEFAULT_FLOW_ALPHA,
-    bar_alpha: float = SankeyPlot.DEFAULT_BAR_ALPHA,
-    show_flow_edge: bool = SankeyPlot.DEFAULT_SHOW_FLOW_EDGE,
-    flow_edge_color: ColorLike = SankeyPlot.DEFAULT_FLOW_EDGE_COLOR,
-    flow_edge_lw: float = SankeyPlot.DEFAULT_FLOW_EDGE_LW,
-    bar_edge_color: ColorLike = SankeyPlot.DEFAULT_BAR_EDGE_COLOR,
-    bar_edge_lw: float = SankeyPlot.DEFAULT_BAR_EDGE_LW,
-    label_fontsize: int = SankeyPlot.DEFAULT_LABEL_FONTSIZE,
-    label_offset: float = SankeyPlot.DEFAULT_LABEL_OFFSET,
-    show_counts: bool = SankeyPlot.DEFAULT_SHOW_COUNTS,
-    count_fontsize: int = SankeyPlot.DEFAULT_COUNT_FONTSIZE,
-    sort_left: Literal["size", "name"] | None = None,
-    sort_right: Literal["size", "name"] | None = None,
-    left_order: Sequence[str] | None = None,
-    right_order: Sequence[str] | None = None,
-    min_flow_size: int = SankeyPlot.DEFAULT_MIN_FLOW_SIZE,
     show: bool | None = None,
     save: str | bool | None = None,
     return_fig: bool = False,
-    **kwds,
+    **kwargs,
 ) -> SankeyPlot | dict | None:
     """Make a Sankey plot showing cell transitions between two categorical variables.
 
@@ -539,44 +510,14 @@ def sankeyplot(
         Dictionary mapping right categories to colors.
     cmap
         Colormap to use for generating colors if not provided.
-    bar_width
-        Width of the category bars. Default is 0.4.
-    gap_ratio
-        Ratio of gap between bars relative to total cells. Default is 0.02.
-    flow_alpha
-        Transparency of the flow lines. Default is 0.3.
-    bar_alpha
-        Transparency of the category bars. Default is 0.9.
-    show_flow_edge
-        Whether to draw edges around flow lines. Default is False.
-    flow_edge_color
-        Color of flow line edges. Default is "black".
-    flow_edge_lw
-        Line width of flow edges. Default is 0.5.
-    bar_edge_color
-        Color of bar edges. Default is "black".
-    bar_edge_lw
-        Line width of bar edges. Default is 1.0.
-    label_fontsize
-        Font size for category labels. Default is 10.
-    label_offset
-        Offset of labels from bars. Default is 0.1.
-    show_counts
-        Whether to show cell counts on bars. Default is False.
-    count_fontsize
-        Font size for count labels. Default is 8.
-    sort_left
-        How to sort left categories: "size" (by count), "name" (alphabetically),
-        or None (original order). Default is None.
-    sort_right
-        How to sort right categories: "size" (by count), "name" (alphabetically),
-        or None (original order). Default is None.
-    left_order
-        Explicit order for left categories. Overrides sort_left.
-    right_order
-        Explicit order for right categories. Overrides sort_right.
-    min_flow_size
-        Minimum number of cells to draw a flow. Default is 0.
+    **kwargs
+        Styling parameters, all forwarded to :class:`SankeyPlot` (``title``,
+        ``figsize``, ``ax``, ``left_colors``, ``right_colors``, ``cmap``,
+        ``bar_width``, ``gap_ratio``, ``flow_alpha``, ``bar_alpha``,
+        ``show_flow_edge``, ``flow_edge_color``, ``flow_edge_lw``,
+        ``bar_edge_color``, ``bar_edge_lw``, ``label_fontsize``,
+        ``label_offset``, ``show_counts``, ``count_fontsize``, ``sort_left``,
+        ``sort_right``, ``left_order``, ``right_order``, ``min_flow_size``).
     show
         Whether to show the plot.
     save
@@ -610,31 +551,7 @@ def sankeyplot(
         adata,
         left_col,
         right_col,
-        title=title,
-        figsize=figsize,
-        ax=ax,
-        left_colors=left_colors,
-        right_colors=right_colors,
-        cmap=cmap,
-        bar_width=bar_width,
-        gap_ratio=gap_ratio,
-        flow_alpha=flow_alpha,
-        bar_alpha=bar_alpha,
-        show_flow_edge=show_flow_edge,
-        flow_edge_color=flow_edge_color,
-        flow_edge_lw=flow_edge_lw,
-        bar_edge_color=bar_edge_color,
-        bar_edge_lw=bar_edge_lw,
-        label_fontsize=label_fontsize,
-        label_offset=label_offset,
-        show_counts=show_counts,
-        count_fontsize=count_fontsize,
-        sort_left=sort_left,
-        sort_right=sort_right,
-        left_order=left_order,
-        right_order=right_order,
-        min_flow_size=min_flow_size,
-        **kwds,
+        **kwargs,
     )
 
     if return_fig:
