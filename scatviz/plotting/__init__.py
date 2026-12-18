@@ -14,36 +14,47 @@ Main plotting functions:
     - matrixplot: Create matrix plots
     - tracksplot: Create tracks plots
     - sankeyplot: Create Sankey plots for cell transitions
-    - diffpct_marker_plot: Create differential percentage marker plots
+    - deg_diffpct_plot: Create differential percentage marker plots
+    - volcanoplot / group_volcano_plot: Create volcano plots
+    - annotation_heatmap: Create annotated heatmaps
+    - cell_density_plot / gene_density_plot: Create density plots on embeddings
+    - cell_composition_plot: Create cell composition plots
 """
 
 from ._utils import (
-    set_colors_for_categorical_obs,
-    validate_anndata,
     get_color_palette,
-    setup_axes,
     save_figure,
+    save_show_return,
+    set_colors_for_categorical_obs,
+    setup_axes,
+    validate_anndata,
 )
-
+from .annotation_heatmap import AnnotationHeatmap, annotation_heatmap
+from .cell_composition_plot import barplot, cell_composition_plot, stacked_barplot
+from .deg_diffpct_plot import DegDiffPctPlot, deg_diffpct_plot
 from .dimplot import dimplot
-from .violin import violin
-from .stacked_violin import stacked_violin
-from .heatmap import heatmap
-from .dotplot import dotplot, DotPlot
-from .matrixplot import matrixplot
-from .tracksplot import tracksplot
-from .volcanoplot import volcanoplot, VolcanoPlot, group_volcano_plot, group_volcano_plot
-from .sankeyplot import sankeyplot, SankeyPlot
-from .deg_diffpct_plot import deg_diffpct_plot, DegDiffPctPlot
-from .annotation_heatmap import annotation_heatmap, AnnotationHeatmap
+from .dotplot import DotPlot, dotplot
 from .embedding_density import cell_density_plot, gene_density_plot
-from .cell_composition_plot import cell_composition_plot, barplot,stacked_barplot
+from .heatmap import heatmap
+from .matrixplot import matrixplot
+from .sankeyplot import SankeyPlot, sankeyplot
+from .stacked_violin import stacked_violin
+from .tracksplot import tracksplot
+from .violin import violin
+from .volcanoplot import (
+    GroupVolcanoPlot,
+    VolcanoPlot,
+    group_volcano_plot,
+    volcanoplot,
+)
 
 __all__ = [
     "validate_anndata",
     "get_color_palette",
+    "set_colors_for_categorical_obs",
     "setup_axes",
     "save_figure",
+    "save_show_return",
     "dimplot",
     "violin",
     "stacked_violin",
@@ -54,10 +65,11 @@ __all__ = [
     "tracksplot",
     "volcanoplot",
     "VolcanoPlot",
+    "group_volcano_plot",
+    "GroupVolcanoPlot",
     "cell_composition_plot",
     "barplot",
     "stacked_barplot",
-    "group_volcano_plot",
     "sankeyplot",
     "SankeyPlot",
     "deg_diffpct_plot",
@@ -65,5 +77,5 @@ __all__ = [
     "annotation_heatmap",
     "AnnotationHeatmap",
     "cell_density_plot",
-    "gene_density_plot"
+    "gene_density_plot",
 ]
