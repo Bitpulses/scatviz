@@ -128,7 +128,7 @@ def _plot_single_panel(
     # Format Y-axis ticks: show absolute values
     ticks = ax.get_yticks()
     ax.yaxis.set_major_locator(FixedLocator(ticks))
-    ax.set_yticklabels([str(int(abs(tick))) for tick in ticks])
+    ax.set_yticklabels([f"{abs(tick):g}" for tick in ticks])
 
     # Quadrant labels
     xlim = ax.get_xlim()
@@ -182,7 +182,7 @@ class DegDiffPctPlot:
     vmax
         Maximum value for color mapping. Default is 3.
     vcenter
-        Center value for diverging color normalization. Default is 0.
+        Center value for diverging color normalization. Default is None (linear scale).
     norm
         Matplotlib Normalize object. Mutually exclusive with vmin/vmax/vcenter.
     dot_size
@@ -307,7 +307,7 @@ class DegDiffPctPlot:
 
     def _detect_groups(self):
         if self.group_col in self.df.columns:
-            if pd.api.types.is_categorical_dtype(self.df[self.group_col]):
+            if isinstance(self.df[self.group_col].dtype, pd.CategoricalDtype):
                 self._groups = list(self.df[self.group_col].cat.categories)
             else:
                 self._groups = list(self.df[self.group_col].unique())
@@ -570,7 +570,7 @@ def deg_diffpct_plot(
     vmax
         Maximum value for color mapping. Default is 3.
     vcenter
-        Center value for diverging color normalization. Default is 0.
+        Center value for diverging color normalization. Default is None (linear scale).
     norm
         Matplotlib Normalize object. Mutually exclusive with vmin/vmax/vcenter.
     dot_size
@@ -659,7 +659,8 @@ def deg_diffpct_plot(
 
     if show:
         plt.show()
-    else:
-        plt.close()
+    elif ax is None:
+        # only close a figure this function created itself
+        plt.close(dp.fig)
 
     return None
