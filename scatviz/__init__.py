@@ -13,8 +13,8 @@ Main modules:
 from importlib.metadata import version
 
 __version__ = version("scatviz") if __package__ else "0.1.0"
-__author__ = "Your Name"
-__email__ = "your.email@example.com"
+__author__ = "bitpulses"
+__email__ = "dot4diw@gmail.com"
 
 # Import submodules
 from . import plotting
