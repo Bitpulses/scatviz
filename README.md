@@ -2,7 +2,7 @@
 
 **A comprehensive Python toolkit for single-cell RNA sequencing data analysis and visualization.**
 
-[![Python Version](https://img.shields.io/badge/python-%3E%3D3.10-blue.svg)](https://www.python.org/)
+[![Python Version](<https://img.shields.io/badge/python-%3E%3D3.10-blue.svg>)](https://www.python.org/)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
 ---
@@ -22,6 +22,7 @@ Whether you're exploring cell clusters, analyzing differential expression, or cr
 ## Key Features
 
 ### 📊 Comprehensive Visualization
+
 - **Dimensionality Reduction**: UMAP, t-SNE, PCA with publication-quality minimal axis styling
 - **Gene Expression**: Violin plots, heatmaps, dot plots, matrix plots, tracks plots
 - **Differential Expression**: Volcano plots (single and multi-group), DEG differential percentage plots
@@ -29,17 +30,20 @@ Whether you're exploring cell clusters, analyzing differential expression, or cr
 - **Advanced Plots**: Stacked violin plots, annotated heatmaps, cell composition plots
 
 ### 🎨 Publication-Ready Aesthetics
+
 - Enhanced legend with cell counts
 - Minimal axis styling with physical unit positioning
 - Customizable color schemes and gradients
 - Support for PDF and PNG output formats
 
 ### 🔧 Flexible API
+
 - Both function-based and class-based interfaces
 - Chainable method calls for complex customizations
 - Global settings for consistent styling across plots
 
 ### 🔄 Scanpy Compatible
+
 - Drop-in replacement for many Scanpy visualization functions
 - Works with existing Scanpy preprocessing and analysis pipelines
 - No need to change your existing workflows
@@ -59,6 +63,7 @@ pip install -e .
 ### Dependencies
 
 ScatViz requires the following packages (automatically installed):
+
 - `anndata>=0.9.0`
 - `numpy>=1.23.0`
 - `pandas>=1.5.0`
@@ -68,6 +73,7 @@ ScatViz requires the following packages (automatically installed):
 - `scanpy>=1.9.0`
 
 **Optional dependencies:**
+
 - `PyComplexHeatmap` - Required for `annotation_heatmap`
 - `adjustText` - Optional, for improved text placement in volcano plots
 
@@ -109,6 +115,7 @@ pys.pl.dimplot(
 plt.savefig('../figures/umap_clusters.png', dpi=300, bbox_inches='tight')
 plt.show()
 ```
+
 ---
 
 ## Module Overview
@@ -121,16 +128,16 @@ Comprehensive visualization functions for single-cell data.
 
 #### 1. Dimensionality Reduction
 
-| Function | Description |
-|----------|-------------|
+| Function               | Description                                            |
+| ---------------------- | ------------------------------------------------------ |
 | [`dimplot`](#dimplot) | Scatter plots in reduced dimensions (UMAP, t-SNE, PCA) |
 
 **Key Features:**
+
 - Minimal axis styling with arrows and physical unit positioning
 - Enhanced legend showing cell counts per category
 - Support for `splitby` to create faceted plots
 - Customizable colors for categorical and continuous annotations
-
 
 ```python
 # Basic usage
@@ -160,7 +167,6 @@ pys.pl.dimplot(
          palette='Set2',
         show_arrow=False,
         show=True)
-
 ```
 
 ```python
@@ -175,7 +181,6 @@ pys.pl.dimplot(
          palette='Set2',
         show_arrow=True,
         show=True)
-
 ```
 
 ```python
@@ -203,18 +208,19 @@ pys.pl.dimplot(
         show=True
     )
 ```
+
 ![](figures/umap_clusters_splitby_group.png)
 
 #### 2. Gene Expression Visualization
 
-| Function | Description | Return Type |
-|----------|-------------|-------------|
-| [`violin`](#violin) | Violin plots with optional boxplot overlay | `plt.Figure` |
-| [`heatmap`](#heatmap) | Heatmaps of gene expression | `plt.Figure` |
-| [`dotplot`](#dotplot) | Dot plots (expression + cell fraction) | `DotPlot` |
-| [`stacked_violin`](#stacked_violin) | Stacked violin plots using seaborn | `sns.FacetGrid` |
-| [`matrixplot`](#matrixplot) | Compact matrix-style visualization | `plt.Figure` |
-| [`tracksplot`](#tracksplot) | Filled area plots for expression trends | `plt.Figure` |
+| Function                             | Description                                | Return Type       |
+| ------------------------------------ | ------------------------------------------ | ----------------- |
+| [`violin`](#violin)                 | Violin plots with optional boxplot overlay | `plt.Figure`    |
+| [`heatmap`](#heatmap)               | Heatmaps of gene expression                | `plt.Figure`    |
+| [`dotplot`](#dotplot)               | Dot plots (expression + cell fraction)     | `DotPlot`       |
+| [`stacked_violin`](#stacked_violin) | Stacked violin plots using seaborn         | `sns.FacetGrid` |
+| [`matrixplot`](#matrixplot)         | Compact matrix-style visualization         | `plt.Figure`    |
+| [`tracksplot`](#tracksplot)         | Filled area plots for expression trends    | `plt.Figure`    |
 
 ---
 
@@ -230,6 +236,7 @@ pys.pl.sankeyplot(adata,left_col="group",right_col="clusters",show_flow_edge=Tru
 plt.savefig('sankey_plot_group_to_clusters.png', dpi=300, bbox_inches='tight')
 plt.show()
 ```
+
 ![](figures/sankey_plot_group_to_clusters.png)
 
 ##### Cell Number & Ratio Plot
@@ -274,6 +281,7 @@ pys.pl.stacked_barplot(
     percentage=True
 )
 ```
+
 <div style="display: flex; justify-content: space-between;">
   <img src="figures/cell_composition_plots.png" width="100%">
 </div>
@@ -281,6 +289,7 @@ pys.pl.stacked_barplot(
 ---
 
 ### 4. Gene Expression Plot
+
 ##### Violin Plot
 
 Enhanced violin plots with boxplot overlay and gradient background.
@@ -297,6 +306,7 @@ pys.pl.violin(
     jitter=0.4
 )
 ```
+
 ![](figures/multiple_genes_violin.png)
 
 ##### Annotation Heatmap
@@ -332,9 +342,7 @@ hm.plot(
     show=True, 
     return_fig=True
 )
-
 ```
-![](figures/Heatmap.png)
 
 ##### Dot Plot
 
@@ -352,6 +360,7 @@ pys.pl.dotplot(adata,
 plt.savefig('dotplot_top_markers.png', dpi=300, bbox_inches='tight')
 plt.show()
 ```
+
 ![](figures/dotplot_top_markers.png)
 
 ##### Stacked Violin
@@ -368,12 +377,12 @@ pys.pl.stacked_violin(
     swap_axes=False,figsize=(4,6))
 plt.savefig('multiple_genes_stacked_violin.png', dpi=300, bbox_inches='tight')
 plt.show()
-
 ```
+
 ![](figures/multiple_gene_stackedviolin.png)
 
+##### Gene Eexpression Embedding
 
-##### Gene Eexpression Embedding 
 Visualize gene expression on dimensionality reduction embeddings.
 
 ```python
@@ -382,19 +391,20 @@ pys.pl.gene_density_plot(adata, genes=['Dbi', 'Cldn3'],
                     score_method='geometric_mean', cmap='viridis',show=False)
 
 plt.savefig('gene_density_plot_geometric_mean.png', dpi=300, bbox_inches='tight')
-plt.show()  
+plt.show()
 ```
+
 ![](figures/gene_density_plot_geometric_mean.png)
 
 ---
 
 #### 3. Differential Expression Visualization
 
-| Function | Description | Return Type |
-|----------|-------------|-------------|
-| [`volcanoplot`](#volcanoplot) | Volcano plots for DE analysis | `VolcanoPlot` |
-| [`group_volcano_plot`](#group_volcano_plot) | Multi-group volcano plots | `GroupVolcanoPlot` |
-| [`deg_diffpct_plot`](#deg_diffpct_plot) | DEG differential percentage plots | `DegDiffPctPlot` |
+| Function                                     | Description                       | Return Type          |
+| -------------------------------------------- | --------------------------------- | -------------------- |
+| [`volcanoplot`](#volcanoplot)               | Volcano plots for DE analysis     | `VolcanoPlot`      |
+| [`group_volcano_plot`](#group_volcano_plot) | Multi-group volcano plots         | `GroupVolcanoPlot` |
+| [`deg_diffpct_plot`](#deg_diffpct_plot)     | DEG differential percentage plots | `DegDiffPctPlot`   |
 
 ##### Volcano Plot
 
@@ -443,14 +453,15 @@ ddp = pys.pl.DegDiffPctPlot(
 )
 ddp.make_figure()
 ```
+
 ---
 
 ### Tools Module (`pys.tl`)
 
 Analytical tools for single-cell data processing.
 
-| Function | Description | Returns |
-|----------|-------------|---------|
+| Function                         | Description                      | Returns          |
+| -------------------------------- | -------------------------------- | ---------------- |
 | [`find_markers`](#find_markers) | Differential expression analysis | `pd.DataFrame` |
 
 #### find_markers
@@ -482,6 +493,7 @@ top_markers = pys.tl.find_markers(
 ```
 
 **Supported Methods:**
+
 - `wilcoxon` - Wilcoxon rank-sum test (recommended)
 - `t-test` - Student's t-test
 - `t-test_overestim_var` - T-test with overestimated variance
@@ -493,15 +505,15 @@ top_markers = pys.tl.find_markers(
 
 Utility functions for data manipulation and I/O.
 
-| Function | Description | Returns |
-|----------|-------------|---------|
-| `read_10x_mtx` | Read 10x Genomics data | `AnnData` |
-| `read_h5ad` | Read h5ad file | `AnnData` |
-| `write_h5ad` | Write h5ad file | `None` |
-| `merge_adata` | Merge multiple AnnData objects | `AnnData` |
-| `subsample_adata` | Subsample cells | `AnnData` |
-| `normalize_counts` | CPM normalization | `np.ndarray` |
-| `log_transform` | Log transformation | `np.ndarray` |
+| Function             | Description                    | Returns        |
+| -------------------- | ------------------------------ | -------------- |
+| `read_10x_mtx`     | Read 10x Genomics data         | `AnnData`    |
+| `read_h5ad`        | Read h5ad file                 | `AnnData`    |
+| `write_h5ad`       | Write h5ad file                | `None`       |
+| `merge_adata`      | Merge multiple AnnData objects | `AnnData`    |
+| `subsample_adata`  | Subsample cells                | `AnnData`    |
+| `normalize_counts` | CPM normalization              | `np.ndarray` |
+| `log_transform`    | Log transformation             | `np.ndarray` |
 
 ```python
 # Read data
@@ -529,11 +541,11 @@ pys.utils.subsample_adata(adata, n_obs=10000, random_state=42)
 
 Example datasets for testing and demonstration.
 
-| Function | Description | Returns |
-|----------|-------------|---------|
-| `load_pbmc3k` | Load PBMC 3k dataset | `AnnData` |
-| `load_example_data` | Generate example data | `AnnData` |
-| `simulate_data` | Simulate scRNA-seq data | `AnnData` |
+| Function              | Description             | Returns     |
+| --------------------- | ----------------------- | ----------- |
+| `load_pbmc3k`       | Load PBMC 3k dataset    | `AnnData` |
+| `load_example_data` | Generate example data   | `AnnData` |
+| `simulate_data`     | Simulate scRNA-seq data | `AnnData` |
 
 ```python
 # Load real dataset
@@ -579,19 +591,19 @@ pys.settings.reset()
 
 **Available Settings:**
 
-| Setting | Default | Description |
-|---------|---------|-------------|
-| `figure_dpi` / `dpi` | 150 | DPI for saved figures |
-| `figure_format` | 'pdf' | Default save format |
-| `fontsize` | 14 | Base font size |
-| `title_fontsize` | 16 | Title font size |
-| `legend_fontsize` | 12 | Legend font size |
-| `color_map` | 'viridis' | Colormap for continuous data |
+| Setting                   | Default   | Description                   |
+| ------------------------- | --------- | ----------------------------- |
+| `figure_dpi` / `dpi`  | 150       | DPI for saved figures         |
+| `figure_format`         | 'pdf'     | Default save format           |
+| `fontsize`              | 14        | Base font size                |
+| `title_fontsize`        | 16        | Title font size               |
+| `legend_fontsize`       | 12        | Legend font size              |
+| `color_map`             | 'viridis' | Colormap for continuous data  |
 | `categorical_color_map` | 'default' | Colormap for categorical data |
-| `frameon` | True | Show figure frame |
-| `transparent` | False | Transparent background |
-| `max_categories` | 50 | Maximum categories to plot |
-| `loglevel` | 'info' | Logging level |
+| `frameon`               | True      | Show figure frame             |
+| `transparent`           | False     | Transparent background        |
+| `max_categories`        | 50        | Maximum categories to plot    |
+| `loglevel`              | 'info'    | Logging level                 |
 
 ---
 
@@ -599,13 +611,13 @@ pys.settings.reset()
 
 ScatViz provides 15+ visualization types for comprehensive single-cell data exploration:
 
-| Category | Plot Types |
-|----------|-----------|
-| **Dimensionality Reduction** | UMAP, t-SNE, PCA |
-| **Gene Expression** | Violin, Heatmap, Dot, Matrix, Tracks, Stacked Violin |
-| **Differential Expression** | Volcano, Multi-group Volcano, DEG Diff% |
-| **Cell Transitions** | Sankey Diagrams |
-| **Advanced** | Annotation Heatmap, Cell Composition |
+| Category                           | Plot Types                                           |
+| ---------------------------------- | ---------------------------------------------------- |
+| **Dimensionality Reduction** | UMAP, t-SNE, PCA                                     |
+| **Gene Expression**          | Violin, Heatmap, Dot, Matrix, Tracks, Stacked Violin |
+| **Differential Expression**  | Volcano, Multi-group Volcano, DEG Diff%              |
+| **Cell Transitions**         | Sankey Diagrams                                      |
+| **Advanced**                 | Annotation Heatmap, Cell Composition                 |
 
 ---
 
@@ -613,24 +625,26 @@ ScatViz provides 15+ visualization types for comprehensive single-cell data expl
 
 ScatViz complements Scanpy rather than replacing it:
 
-| Feature | Scanpy | ScatViz |
-|---------|--------|---------|
-| **Focus** | Complete analysis pipeline | Visualization & specific tools |
-| **Plotting Functions** | Basic, functional | Enhanced aesthetics, publication-ready |
-| **API Style** | Function-based | Function + Class-based |
-| **Axis Styling** | Standard | Minimal, publication-quality |
-| **Legend** | Basic | Enhanced with cell counts |
-| **Volcano Plots** | Not included | ✅ Single & multi-group |
-| **Sankey Diagrams** | Not included | ✅ |
-| **Annotation Heatmaps** | Basic | ✅ Comprehensive (via PyComplexHeatmap) |
-| **Global Settings** | Limited | ✅ Centralized configuration |
+| Feature                       | Scanpy                     | ScatViz                                 |
+| ----------------------------- | -------------------------- | --------------------------------------- |
+| **Focus**               | Complete analysis pipeline | Visualization & specific tools          |
+| **Plotting Functions**  | Basic, functional          | Enhanced aesthetics, publication-ready  |
+| **API Style**           | Function-based             | Function + Class-based                  |
+| **Axis Styling**        | Standard                   | Minimal, publication-quality            |
+| **Legend**              | Basic                      | Enhanced with cell counts               |
+| **Volcano Plots**       | Not included               | ✅ Single & multi-group                 |
+| **Sankey Diagrams**     | Not included               | ✅                                      |
+| **Annotation Heatmaps** | Basic                      | ✅ Comprehensive (via PyComplexHeatmap) |
+| **Global Settings**     | Limited                    | ✅ Centralized configuration            |
 
 **When to use ScatViz:**
+
 - You need publication-quality figures
 - You want enhanced volcano plots or Sankey diagrams
 - You want consistent styling across all plots via global settings
 
 **When to use Scanpy:**
+
 - Complete analysis pipeline (QC, normalization, clustering, etc.)
 - Established workflows
 
@@ -649,10 +663,10 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 If you use ScatViz in your research, please cite:
 
 ```bibtex
-@software{scatviz2024,
+@software{scatviz2026,
   author = {Bitpulses},
   title = {ScatViz: A Python Toolkit for Single-Cell RNA-seq Visualization and Analysis.},
-  year = {2024},
+  year = {2026},
   url = {https://github.com/Bitpulses/scatviz},
   version = {0.1.0}
 }
