@@ -226,19 +226,6 @@ pys.pl.dimplot(
 
 #### 3. Cell Composition Plot
 
-##### Sankey Plot
-
-Visualize cell type transitions between two categorical variables.
-
-```python
-# Create Sankey plot
-pys.pl.sankeyplot(adata,left_col="group",right_col="clusters",show_flow_edge=True,show=False)
-plt.savefig('sankey_plot_group_to_clusters.png', dpi=300, bbox_inches='tight')
-plt.show()
-```
-
-![](figures/sankey_plot_group_to_clusters.png)
-
 ##### Cell Number & Ratio Plot
 
 Visualize cell type composition across groups.
@@ -286,7 +273,18 @@ pys.pl.stacked_barplot(
   <img src="figures/cell_composition_plots.png" width="100%">
 </div>
 
----
+##### Sankey Plot
+
+Visualize cell type transitions between two categorical variables.
+
+```python
+# Create Sankey plot
+pys.pl.sankeyplot(adata,left_col="group",right_col="clusters",show_flow_edge=True,show=False)
+plt.savefig('sankey_plot_group_to_clusters.png', dpi=300, bbox_inches='tight')
+plt.show()
+```
+
+![](figures/sankey_plot_group_to_clusters.png)
 
 ### 4. Gene Expression Plot
 
