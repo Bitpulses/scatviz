@@ -40,19 +40,23 @@ sc.tl.leiden(adata, resolution=0.5)
 print("Creating visualizations...")
 
 # 1. UMAP plot colored by cluster
-pys.pl.umap(
+pys.pl.dimplot(
     adata,
     color='leiden',
+    basis='umap',
     title='PBMC 3k - Clusters',
     save='umap_clusters.pdf'
 )
 
 # 2. UMAP plot with multiple genes
-marker_genes = ['CD4', 'CD8A', 'CD19', 'CD14']
-pys.pl.umap(
+marker_genes = [g for g in ['CD4', 'CD8A', 'CD19', 'CD14'] if g in adata.var_names]
+if not marker_genes:
+    marker_genes = adata.var_names[adata.var['highly_variable']][:4].tolist()
+pys.pl.dimplot(
     adata,
     color=marker_genes,
-    ncols=2,
+    basis='umap',
+    ncol=2,
     cmap='Reds',
     save='umap_markers.pdf'
 )
@@ -85,11 +89,12 @@ pys.pl.heatmap(
 
 # Differential expression analysis
 print("Finding markers...")
-markers = pys.tl.find_all_markers(
+markers = pys.tl.find_markers(
     adata,
-    group_by='leiden',
-    only_pos=True,
-    logfc_threshold=0.25
+    groupby='leiden',
+    log2fc_min=0.25,
+    pval_cutoff=0.05,
+    copy=True,
 )
 
 # Save markers to file
@@ -98,12 +103,13 @@ markers.to_csv('cluster_markers.csv')
 # Score genes
 print("Scoring genes...")
 t_cell_genes = ['CD3E', 'CD3D', 'CD4', 'CD8A']
-pys.tl.score_genes(adata, t_cell_genes, score_name='t_cell_score')
+sc.tl.score_genes(adata, [g for g in t_cell_genes if g in adata.var_names], score_name='t_cell_score')
 
 # Visualize scores
-pys.pl.umap(
+pys.pl.dimplot(
     adata,
     color='t_cell_score',
+    basis='umap',
     cmap='Reds',
     title='T Cell Score',
     save='umap_tcell_score.pdf'
