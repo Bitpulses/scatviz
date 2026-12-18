@@ -11,21 +11,31 @@ import numpy as np
 import pandas as pd
 from anndata import AnnData
 import matplotlib.pyplot as plt
-from matplotlib import cm
+from matplotlib import colormaps
+from matplotlib.colors import Colormap
 from matplotlib.collections import QuadMesh
 from matplotlib.legend import Legend
 
+# PyComplexHeatmap is an optional dependency: only the annotated heatmap needs it,
+# so it must not make the whole plotting module unimportable when it is missing
 try:
     from PyComplexHeatmap import (
         ClusterMapPlotter,
         HeatmapAnnotation,
         anno_simple,
     )
+    _HAS_PYCOMPLEXHEATMAP = True
 except ImportError:
-    raise ImportError(
-        "PyComplexHeatmap is required for annotation_heatmap. "
-        "Install it with: pip install PyComplexHeatmap"
-    )
+    _HAS_PYCOMPLEXHEATMAP = False
+
+
+def _require_pycomplexheatmap() -> None:
+    """Raise a clear error when the optional PyComplexHeatmap dependency is missing."""
+    if not _HAS_PYCOMPLEXHEATMAP:
+        raise ImportError(
+            "PyComplexHeatmap is required for annotation_heatmap. "
+            "Install it with: pip install PyComplexHeatmap"
+        )
 
 
 class AnnotationHeatmap:
@@ -91,9 +101,15 @@ class AnnotationHeatmap:
         
     def _validate_inputs(self):
         """Validate input parameters."""
+        _require_pycomplexheatmap()
+
         if self.groupby not in self.adata.obs.columns:
             raise ValueError(f"'{self.groupby}' not found in adata.obs")
-        
+
+        # adata.raw must exist before its var_names are accessed below
+        if self.use_raw and self.adata.raw is None:
+            raise ValueError("adata.raw is None. Cannot use use_raw=True")
+
         source_var_names = self.adata.raw.var_names if self.use_raw else self.adata.var_names
         missing_genes = [g for g in self.genes if g not in source_var_names]
         if missing_genes:
@@ -104,45 +120,40 @@ class AnnotationHeatmap:
         
         if self.layer is not None and self.layer not in self.adata.layers:
             raise ValueError(f"Layer '{self.layer}' not found in adata.layers")
-        
-        if self.use_raw and self.adata.raw is None:
-            raise ValueError("adata.raw is None. Cannot use use_raw=True")
-    
+
     def _prepare_data(self):
         """Prepare expression matrix for plotting."""
+        group_values = self.adata.obs[self.groupby]
         if self.categories_order is not None:
-            self.adata.obs[self.groupby] = pd.Categorical(
-                self.adata.obs[self.groupby],
-                categories=self.categories_order,
-                ordered=True
-            )
-        
-        sort_idx = self.adata.obs.sort_values(self.groupby).index
+            # Do not overwrite the column in the caller's AnnData: sort by an
+            # ordered copy of the labels instead
+            group_values = pd.Categorical(group_values, categories=self.categories_order, ordered=True)
+
+        sort_idx = group_values.sort_values().index
         adata_plot = self.adata[sort_idx, self.genes].copy()
-        
+
         if self.use_raw:
-            X = adata_plot.raw.X
+            # keep only the requested genes; adata_plot.raw.X would hold every gene
+            X = self.adata.raw[sort_idx, self.genes].X
         elif self.layer is not None:
             X = adata_plot.layers[self.layer]
         else:
             X = adata_plot.X
-        
+
         if hasattr(X, 'toarray'):
             X = X.toarray()
-        
+
+        expr_df = pd.DataFrame(X, index=adata_plot.obs_names, columns=self.genes)
         if self.aggregate is not None:
-            groups = adata_plot.obs[self.groupby]
-            if self.aggregate == 'mean':
-                X_agg = pd.DataFrame(X, index=adata_plot.obs_names, columns=self.genes).groupby(groups.values).mean()
-            else:
-                X_agg = pd.DataFrame(X, index=adata_plot.obs_names, columns=self.genes).groupby(groups.values).median()
-            self.expr_df = X_agg.T
-            self.adata_plot = adata_plot
+            groups = group_values.loc[adata_plot.obs_names]
+            agg = expr_df.groupby(groups.values).mean() if self.aggregate == 'mean' \
+                else expr_df.groupby(groups.values).median()
+            self.expr_df = agg.T
             self.is_aggregated = True
         else:
-            self.expr_df = pd.DataFrame(X, index=adata_plot.obs_names, columns=self.genes).T
-            self.adata_plot = adata_plot
+            self.expr_df = expr_df.T
             self.is_aggregated = False
+        self.adata_plot = adata_plot
         
         if self.standard_scale is not None:
             self.expr_df = self._scale_data(self.expr_df, self.standard_scale)
@@ -157,11 +168,12 @@ class AnnotationHeatmap:
             df = df.div(df.std(axis=0), axis=1)
         return df.fillna(0)
     
-    def _make_color_dict(self, categories: Sequence, cmap_name: str = 'tab20') -> Dict:
+    def _make_color_dict(self, categories: Sequence, cmap_name: Union[str, Colormap] = 'tab20') -> Dict:
         """Create a color dictionary for categories."""
         categories = list(dict.fromkeys(categories))
         n = len(categories)
-        colors = cm.get_cmap(cmap_name)(np.linspace(0, 1, n))
+        cmap = cmap_name if isinstance(cmap_name, Colormap) else colormaps[cmap_name]
+        colors = cmap(np.linspace(0, 1, n))
         return dict(zip(categories, colors))
     
     def add_column_annotation(
@@ -415,7 +427,7 @@ class AnnotationHeatmap:
         
         plotter_kwargs.update(kwargs)
         
-        cm = ClusterMapPlotter(**plotter_kwargs)
+        ClusterMapPlotter(**plotter_kwargs)
         
         self._post_processing()
         
