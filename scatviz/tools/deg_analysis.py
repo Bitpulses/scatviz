@@ -5,7 +5,7 @@ This module provides a simplified wrapper around scanpy's rank_genes_groups
 for identifying differentially expressed genes between groups of cells.
 """
 
-from typing import Optional, Union, Iterable, Literal
+from typing import Iterable, Literal
 
 import numpy as np
 import pandas as pd
@@ -54,7 +54,7 @@ def find_markers(
             If a group identifier, compare with respect to this group.
         n_genes: The number of genes that appear in the returned tables.
         method: Statistical test method.
-            - 't-test': Student's t-test (default)
+            - 't-test': Student's t-test
             - 't-test_overestim_var': overestimates variance of each group
             - 'wilcoxon': Wilcoxon rank-sum test
             - 'logreg': logistic regression
@@ -89,6 +89,8 @@ def find_markers(
     """
 
     _adata = adata.copy() if copy else adata
+    # `_adata` was already copied above when copy=True; passing copy again would
+    # store the results in a second copy that is thrown away
     rank_genes_groups(
         _adata,
         groupby=groupby,
@@ -104,7 +106,6 @@ def find_markers(
         rankby_abs=rankby_abs,
         pts=pts,
         key_added=key_added,
-        copy=copy,
         **kwds
     )
     res_key = key_added or 'rank_genes_groups'
