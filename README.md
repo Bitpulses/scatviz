@@ -621,33 +621,6 @@ ScatViz provides 15+ visualization types for comprehensive single-cell data expl
 
 ---
 
-## Comparison with Scanpy
-
-ScatViz complements Scanpy rather than replacing it:
-
-| Feature                       | Scanpy                     | ScatViz                                 |
-| ----------------------------- | -------------------------- | --------------------------------------- |
-| **Focus**               | Complete analysis pipeline | Visualization & specific tools          |
-| **Plotting Functions**  | Basic, functional          | Enhanced aesthetics, publication-ready  |
-| **API Style**           | Function-based             | Function + Class-based                  |
-| **Axis Styling**        | Standard                   | Minimal, publication-quality            |
-| **Legend**              | Basic                      | Enhanced with cell counts               |
-| **Volcano Plots**       | Not included               | ✅ Single & multi-group                 |
-| **Sankey Diagrams**     | Not included               | ✅                                      |
-| **Annotation Heatmaps** | Basic                      | ✅ Comprehensive (via PyComplexHeatmap) |
-| **Global Settings**     | Limited                    | ✅ Centralized configuration            |
-
-**When to use ScatViz:**
-
-- You need publication-quality figures
-- You want enhanced volcano plots or Sankey diagrams
-- You want consistent styling across all plots via global settings
-
-**When to use Scanpy:**
-
-- Complete analysis pipeline (QC, normalization, clustering, etc.)
-- Established workflows
-
 **Best Practice:** Use Scanpy for analysis, ScatViz for visualization.
 
 ---
@@ -678,7 +651,6 @@ If you use ScatViz in your research, please cite:
 
 - **Issues**: [GitHub Issues](https://github.com/Bitpulses/scatviz/issues)
 - **Discussions**: [GitHub Discussions](https://github.com/Bitpulses/scatviz/discussions)
-- **Email**: [Bitpulses@gmail.com](mailto:Bitpulses@gmail.com)
 
 ---
 
