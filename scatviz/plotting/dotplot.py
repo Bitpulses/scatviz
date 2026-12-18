@@ -6,7 +6,6 @@ import warnings
 import numpy as np
 from matplotlib import colormaps
 from matplotlib.cm import ScalarMappable
-import matplotlib as mpl
 import matplotlib.pyplot as plt
 import matplotlib.colorbar
 
@@ -35,6 +34,19 @@ def _create_white_to_color_gradient(color: str) -> Colormap:
         'blue': [[0.0, 1.0, 1.0], [1.0, b, b]],
     }
     return LinearSegmentedColormap(f'white_to_{color}', cdict)
+
+
+def _set_xlabel_rotation(ax, xlabels_rotation: dict | None) -> None:
+    """Apply the x-axis tick label rotation shared by the dot and matrix plots."""
+    if xlabels_rotation is None:
+        xlabels_rotation = {"rotation": 45, "ha": "right", "va": "top"}
+    rotation = xlabels_rotation.get("rotation", 45)
+    ha = xlabels_rotation.get("ha", "right")
+    va = xlabels_rotation.get("va", "top")
+    ax.set_xticks(ax.get_xticks())
+    plt.sca(ax)
+    plt.xticks(rotation=rotation, ha=ha, va=va, rotation_mode="anchor")
+
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -232,7 +244,9 @@ class DotPlot(BasePlot):
                     group_colors[group]
                 )
             else:
-                group_cmaps[group] = self.cmap
+                # Resolve the fallback at draw time so that style(cmap=...) still
+                # affects the groups without a custom color
+                group_cmaps[group] = None
                 missing_groups.append(group)
         if missing_groups:
             warnings.warn(
@@ -400,7 +414,7 @@ class DotPlot(BasePlot):
             Dictionary with x-axis tick label properties. Supports keys like
             ``rotation``, ``ha`` (horizontal alignment), ``va`` (vertical alignment).
             Example: ``{"rotation": 45, "ha": "right", "va": "top"}``.
-            Default is ``{"rotation": 90, "ha": "center", "va": "bottom"}``.
+            Default is ``{"rotation": 45, "ha": "right", "va": "top"}``.
 
         Returns
         -------
@@ -638,16 +652,15 @@ class DotPlot(BasePlot):
             n_cbars, 2, hspace=0.6, width_ratios=[3, 1]
         )
 
-        vmin = self.dot_color_df.values.min()
-        vmax = self.dot_color_df.values.max()
-        legend_norm = mpl.colors.Normalize(vmin=vmin, vmax=vmax)
+        # Reuse the normalization used for the dots (vmin/vmax, vcenter or norm)
+        legend_norm = normalize
 
         for i, group_name in enumerate(groups_to_plot):
             ax = fig.add_subplot(
                 colorbar_gs[i, 0]
             )
 
-            cmap = self.group_cmaps[group_name]
+            cmap = self.group_cmaps[group_name] or self.cmap
             if isinstance(cmap, str):
                 cmap = colormaps.get_cmap(cmap)
 
@@ -873,7 +886,7 @@ class DotPlot(BasePlot):
             n_groups = len(groups_iter)
 
             for group_idx, group_name in enumerate(groups_iter):
-                group_cmap = group_cmaps[group_name]
+                group_cmap = group_cmaps[group_name] or cmap
                 if isinstance(group_cmap, str):
                     group_cmap = colormaps.get_cmap(group_cmap)
 
@@ -956,14 +969,7 @@ class DotPlot(BasePlot):
             [dot_color.columns[idx] for idx, _ in enumerate(x_ticks)],
             minor=False,
         )
-        if xlabels_rotation is None:
-            xlabels_rotation = {"rotation": 45, "ha": "right", "va": "top"}
-        rotation = xlabels_rotation.get("rotation", 45)
-        ha = xlabels_rotation.get("ha", "right")
-        va = xlabels_rotation.get("va", "top")
-        dot_ax.set_xticks(dot_ax.get_xticks())
-        plt.sca(dot_ax)
-        plt.xticks(rotation=rotation, ha=ha, va=va, rotation_mode="anchor")
+        _set_xlabel_rotation(dot_ax, xlabels_rotation)
         dot_ax.tick_params(axis="both", labelsize="small")
         dot_ax.grid(visible=False)
 
@@ -1060,13 +1066,7 @@ class DotPlot(BasePlot):
         x_ticks = np.arange(len(x_labels)) + 0.5
         matrix_ax.set_xticks(x_ticks)
         matrix_ax.set_xticklabels(x_labels, minor=False)
-        if xlabels_rotation is None:
-            xlabels_rotation = {"rotation": 45, "ha": "right", "va": "top"}
-        rotation = xlabels_rotation.get("rotation", 45)
-        ha = xlabels_rotation.get("ha", "right")
-        va = xlabels_rotation.get("va", "top")
-        plt.sca(matrix_ax)
-        plt.xticks(rotation=rotation, ha=ha, va=va, rotation_mode="anchor")
+        _set_xlabel_rotation(matrix_ax, xlabels_rotation)
 
         matrix_ax.tick_params(axis="both", labelsize="small")
         matrix_ax.grid(visible=False)
