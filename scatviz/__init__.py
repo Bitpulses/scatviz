@@ -10,9 +10,12 @@ Main modules:
     - datasets: Example datasets for testing and demonstration
 """
 
-from importlib.metadata import version
+from importlib.metadata import PackageNotFoundError, version
 
-__version__ = version("scatviz") if __package__ else "0.1.0"
+try:
+    __version__ = version("scatviz")
+except PackageNotFoundError:  # package is not installed (e.g. running from a source checkout)
+    __version__ = "0.1.0"
 __author__ = "bitpulses"
 __email__ = "dot4diw@gmail.com"
 
