@@ -6,17 +6,14 @@ This module wraps scanpy's plotting functions with enhanced axis styling.
 
 import math
 from typing import List, Optional, Tuple, Union
-import warnings
 
 import matplotlib.pyplot as plt
-import numpy as np
-import pandas as pd
 from anndata import AnnData
 from matplotlib.axes import Axes
 
 import scanpy as sc
 
-from ..config import config
+from ._utils import save_show_return
 
 
 def _apply_mini_axis_style(
@@ -25,23 +22,23 @@ def _apply_mini_axis_style(
     axis_label_fontsize: int = 12,
     spines_line_width: float = 1.5,
     spine_total_pt: float = 60,
-    cross_ratio: float = 0.15,
+    cross_ratio: float = 0.2,
     show_arrow: bool = True
 ):
     """
     Apply minimal axis style using physical units (Points, 1/72 inch).
-    
+
     This creates a publication-quality axis style with arrows and labels
     positioned using absolute physical units, unaffected by figure size.
-    
+
     Parameters:
         ax: Matplotlib axes
-        embedding: 2D array of coordinates (n_cells, 2) - not used in this implementation
         basis: Basis name (umap, pca, tsne)
         axis_label_fontsize: Font size for axis labels
         spines_line_width: Line width for axis lines
         spine_total_pt: Total axis length in points (default: 60)
         cross_ratio: Position of cross point as fraction of total length (default: 0.2)
+        show_arrow: Whether to draw arrow heads on the axes
     """
     # Hide default spines and ticks
     ax.axis('off')
@@ -49,17 +46,14 @@ def _apply_mini_axis_style(
     ax.set_yticks([])
     for spine in ax.spines.values():
         spine.set_visible(False)
-    
+
     # Calculate cross point position
     cross_pt = spine_total_pt * cross_ratio
-    
+
     # Origin position in axes fraction
     origin_axes = (-0.01, -0.01)
-    if show_arrow:
-        arrowstyle = "<-"
-    else:
-        arrowstyle = '-'
-    
+    arrowstyle = "<-" if show_arrow else '-'
+
     # Draw axes: direction vector, length, is_arrow
     axes_config = [
         ((-1, 0), cross_pt, False),                      # Horizontal left
@@ -67,13 +61,13 @@ def _apply_mini_axis_style(
         ((0, -1), cross_pt, False),                      # Vertical down
         ((0, 1), spine_total_pt - cross_pt, True),       # Vertical up
     ]
-    
+
     for (dx, dy), length, is_arrow in axes_config:
         ax.annotate(
-            '', 
-            xy=origin_axes, 
+            '',
+            xy=origin_axes,
             xycoords='axes fraction',
-            xytext=(dx * length, dy * length), 
+            xytext=(dx * length, dy * length),
             textcoords='offset points',
             arrowprops=dict(
                 arrowstyle=arrowstyle if is_arrow else '-',
@@ -85,7 +79,7 @@ def _apply_mini_axis_style(
                 joinstyle='miter'
             )
         )
-    
+
     # Place labels
     label_offset = cross_pt * 0.05
     for i, (x, y, rot) in enumerate([
@@ -93,14 +87,14 @@ def _apply_mini_axis_style(
         (-10, spine_total_pt + label_offset, 90)
     ], 1):
         ax.annotate(
-            f'X_{basis}{i}', 
-            xy=origin_axes, 
+            f'X_{basis}{i}',
+            xy=origin_axes,
             xycoords='axes fraction',
-            xytext=(x, y), 
+            xytext=(x, y),
             textcoords='offset points',
-            ha='right', 
-            va='top', 
-            rotation=rot, 
+            ha='right',
+            va='top',
+            rotation=rot,
             fontsize=axis_label_fontsize
         )
 
@@ -132,6 +126,57 @@ def _compute_legend_ncol(n_categories: int, legend_ncol: Optional[int] = None) -
         return 3
 
 
+def _set_legend_with_counts(
+    ax: Axes,
+    counts,
+    legend_fontsize: int,
+    legend_markerscale: float,
+    legend_labelspacing: float,
+    handletextpad: float,
+    legend_ncol: Optional[int],
+    keep_unmatched: bool = False,
+):
+    """
+    Replace the legend labels on ``ax`` by ``label (N=count)``.
+
+    Parameters:
+        ax: Axes holding the legend produced by scanpy
+        counts: Series mapping category label -> number of cells
+        legend_ncol: Number of legend columns. If None, auto-compute
+            using scanpy.pl.umap() logic.
+        keep_unmatched: Whether to keep legend entries that have no entry in
+            ``counts`` (used by the single-color mode)
+    """
+    handles, labels = ax.get_legend_handles_labels()
+
+    if not handles:
+        return
+
+    new_handles, new_labels = [], []
+    for handle, lab in zip(handles, labels):
+        if lab in counts:
+            new_handles.append(handle)
+            new_labels.append(f'{lab} (N={counts[lab]})')
+        elif keep_unmatched:
+            new_handles.append(handle)
+            new_labels.append(lab)
+
+    # Compute number of legend columns (borrow scanpy.pl.umap() logic)
+    ncol = _compute_legend_ncol(len(new_labels), legend_ncol)
+
+    ax.legend(
+        new_handles, new_labels,
+        loc="center left",
+        bbox_to_anchor=(1.02, 0.5),
+        markerscale=legend_markerscale,
+        fontsize=legend_fontsize,
+        handletextpad=handletextpad,
+        frameon=False,
+        labelspacing=legend_labelspacing,
+        ncol=ncol
+    )
+
+
 def _enhance_legend(
     adata: AnnData,
     ax: Axes,
@@ -146,41 +191,69 @@ def _enhance_legend(
     Enhance legend to show cell counts for each category.
 
     Parameters:
+        adata: AnnData object holding the category counts
+        ax: Axes holding the legend produced by scanpy
+        color: Key in ``adata.obs`` the legend entries correspond to
+        legend_fontsize: Font size for legend
+        legend_markerscale: Marker scale in legend
+        legend_labelspacing: Spacing between legend items
+        handletextpad: Padding between legend handle and text
         legend_ncol: Number of columns for the legend. If None, the number of
             columns is auto-computed using scanpy.pl.umap() logic.
     """
-    # Get cell counts
     counts = adata.obs[color].value_counts(sort=False)
-    
-    # Get existing legend handles and labels
-    handles, labels = ax.get_legend_handles_labels()
-    
-    if not handles:
-        return
-    
-    # Create new labels with cell counts
-    new_labels = []
-    for lab in labels:
-        if lab in counts:
-            new_labels.append(f'{lab} (N={counts[lab]})')
-        else:
-            new_labels.append(lab)
-    
-    # Compute number of legend columns (borrow scanpy.pl.umap() logic)
-    ncol = _compute_legend_ncol(len(new_labels), legend_ncol)
-    
-    # Update legend
-    ax.legend(
-        handles, new_labels,
-        loc="center left",
-        bbox_to_anchor=(1.02, 0.5),
-        markerscale=legend_markerscale,
-        fontsize=legend_fontsize,
+    _set_legend_with_counts(
+        ax, counts,
+        legend_fontsize=legend_fontsize,
+        legend_markerscale=legend_markerscale,
+        legend_labelspacing=legend_labelspacing,
         handletextpad=handletextpad,
-        frameon=False,
-        labelspacing=legend_labelspacing,
-        ncol=ncol
+        legend_ncol=legend_ncol,
+        keep_unmatched=True,
     )
+
+
+def _resolve_basis(adata: AnnData, basis: str):
+    """
+    Normalize the basis name and return ``(basis_key, obsm_key, plot_func)``.
+
+    Raises:
+        ValueError: If the embedding is missing from ``adata.obsm`` or scanpy
+            has no plotting function for the basis
+    """
+    # Normalize basis name
+    basis_key = basis.replace('X_', '').lower()
+    obsm_key = f'X_{basis_key}' if not basis.startswith('X_') else basis
+
+    # Check if embedding exists
+    if obsm_key not in adata.obsm:
+        raise ValueError(
+            f"Embedding '{obsm_key}' not found in adata.obsm. "
+            f"Available: {list(adata.obsm.keys())}"
+        )
+
+    # Get scanpy plotting function
+    plot_func = getattr(sc.pl, basis_key, None)
+    if plot_func is None:
+        raise ValueError(
+            f"Unknown basis '{basis_key}'. Must be 'umap', 'pca', 'tsne', or other "
+            f"scanpy-supported embedding."
+        )
+    return basis_key, obsm_key, plot_func
+
+
+def _plot_kwargs(
+    cmap: Optional[str],
+    palette,
+    kwargs: dict,
+) -> dict:
+    """Build the keyword arguments forwarded to the scanpy plotting function."""
+    plot_kwargs = {**kwargs}
+    if cmap is not None:
+        plot_kwargs['cmap'] = cmap
+    if palette is not None:
+        plot_kwargs['palette'] = palette
+    return plot_kwargs
 
 
 def dimplot(
@@ -222,8 +295,9 @@ def dimplot(
         color: Keys for annotations/genes to color by
         basis: Embedding to plot ('umap', 'pca', 'tsne', or 'X_umap', 'X_pca', etc.)
         splitby: Column name in adata.obs to split plots by (creates multiple subplots)
-        ncol: Number of columns when splitby is used (default: 3)
-        figsize: Figure size (width, height) for single subplot
+        ncol: Number of columns when splitby is used or several colors are given (default: 3)
+        figsize: Figure size (width, height). Per panel when ``splitby`` is used,
+            otherwise the size of the whole figure.
         mini_axis: Use minimal axis style (only left/bottom spines)
         axis_label_fontsize: Font size for axis labels (UMAP1, UMAP2)
         spines_line_width: Line width for axis lines
@@ -239,7 +313,7 @@ def dimplot(
             1 column when n_categories <= 14, 2 columns when n_categories <= 30,
             and 3 columns when n_categories > 30. If a value is specified, it
             takes priority over the auto-computation.
-        frameon: Whether to show frame around the plot (passed to scanpy). 
+        frameon: Whether to show frame around the plot (passed to scanpy).
             When False, removes the axis frame/border. Default is True.
         save: Filename to save plot
         show: Whether to show plot
@@ -251,6 +325,9 @@ def dimplot(
 
     Returns:
         Figure object if return_fig=True, else None
+
+    Raises:
+        ValueError: If ``splitby`` is combined with several ``color`` keys
 
     Examples:
         >>> import scatviz as pys
@@ -273,29 +350,19 @@ def dimplot(
     """
     # Extract frameon from kwargs to avoid conflict with explicit parameter
     frameon_value = kwargs.pop('frameon', frameon)
-    
-    # Normalize basis name
-    basis_key = basis.replace('X_', '').lower()
-    obsm_key = f'X_{basis_key}' if not basis.startswith('X_') else basis
-    
-    # Check if embedding exists
-    if obsm_key not in adata.obsm:
+
+    # Normalize basis name and get the matching scanpy plotting function
+    basis_key, _, plot_func = _resolve_basis(adata, basis)
+
+    if splitby is not None and isinstance(color, list) and len(color) > 1:
         raise ValueError(
-            f"Embedding '{obsm_key}' not found in adata.obsm. "
-            f"Available: {list(adata.obsm.keys())}"
+            "splitby only supports a single `color` key; got a list of "
+            f"{len(color)} keys. Pass one key instead."
         )
-    
-    # Get scanpy plotting function
-    plot_func = getattr(sc.pl, basis_key, None)
-    if plot_func is None:
-        raise ValueError(
-            f"Unknown basis '{basis_key}'. Must be 'umap', 'pca', 'tsne', or other "
-            f"scanpy-supported embedding."
-        )
-    
-    # Check if splitby mode
-    if splitby is not None:
-        return _dimplot_splitby(
+
+    # Check if splitby mode or multi-color mode (one panel per key)
+    if splitby is not None or (isinstance(color, list) and len(color) > 1):
+        return _dimplot_grid(
             adata=adata,
             color=color,
             basis=basis_key,
@@ -323,97 +390,49 @@ def dimplot(
             palette=palette,
             **kwargs
         )
-    
-    # Check if multi-color mode - use loop to plot each gene separately
-    is_multi_color = isinstance(color, list) and len(color) > 1
-    
-    if is_multi_color:
-        # Use loop mode to plot each gene - this gives full control over figsize
-        return _dimplot_multi_color(
-            adata=adata,
-            color=color,
-            basis=basis_key,
-            ncol=ncol,
-            figsize=figsize,
-            plot_func=plot_func,
-            mini_axis=mini_axis,
-            show_arrow=show_arrow,
+
+    # Single color mode
+    if ax is None:
+        fig, ax = plt.subplots(figsize=figsize)
+    else:
+        fig = ax.figure
+
+    plot_func(
+        adata, color=color, frameon=frameon_value, show=False, ax=ax,
+        **_plot_kwargs(cmap, palette, kwargs),
+    )
+
+    # Apply minimal axis style if requested
+    if mini_axis:
+        _apply_mini_axis_style(
+            ax, basis_key,
             axis_label_fontsize=axis_label_fontsize,
             spines_line_width=spines_line_width,
             spine_total_pt=spine_total_pt,
             cross_ratio=cross_ratio,
-            show_cell_count=show_cell_count,
+            show_arrow=show_arrow
+        )
+
+    # Enhance legend with cell count (single color only)
+    color_str = color[0] if isinstance(color, list) else color
+    if show_cell_count and isinstance(color_str, str) and color_str in adata.obs.columns:
+        _enhance_legend(
+            adata, ax, color_str,
             legend_fontsize=legend_fontsize,
             legend_markerscale=legend_markerscale,
             legend_labelspacing=legend_labelspacing,
             handletextpad=handletextpad,
-            legend_ncol=legend_ncol,
-            frameon=frameon_value,
-            save=save,
-            show=show,
-            return_fig=return_fig,
-            cmap=cmap,
-            palette=palette,
-            **kwargs
+            legend_ncol=legend_ncol
         )
-    else:
-        # Single color mode
-        if ax is None:
-            fig, ax = plt.subplots(figsize=figsize)
-        else:
-            fig = ax.figure
 
-        # Call scanpy plotting function with cmap and palette
-        plot_kwargs = {**kwargs}
-        if cmap is not None:
-            plot_kwargs['cmap'] = cmap
-        if palette is not None:
-            plot_kwargs['palette'] = palette
-        
-        plot_func(adata, color=color, frameon=frameon_value, show=False, ax=ax, **plot_kwargs)
-        
-        # Apply minimal axis style if requested
-        if mini_axis:
-            _apply_mini_axis_style(
-                ax, basis_key,
-                axis_label_fontsize=axis_label_fontsize,
-                spines_line_width=spines_line_width,
-                spine_total_pt=spine_total_pt,
-                cross_ratio=cross_ratio,
-                show_arrow=show_arrow
-            )
-
-        # Enhance legend with cell count (single color only)
-        color_str = color if isinstance(color, str) else (color[0] if isinstance(color, list) else None)
-        if show_cell_count and color_str and color_str in adata.obs.columns:
-            _enhance_legend(
-                adata, ax, color,
-                legend_fontsize=legend_fontsize,
-                legend_markerscale=legend_markerscale,
-                legend_labelspacing=legend_labelspacing,
-                handletextpad=handletextpad,
-                legend_ncol=legend_ncol
-            )
-    
-    # Save figure
-    if save is not None:
-        fig.savefig(save, dpi=config.figure_dpi, bbox_inches='tight')
-    
-    # Show or return
-    if return_fig:
-        return fig
-    elif show:
-        plt.tight_layout()
-        plt.show()
-        return None
-    else:
-        return fig
+    return save_show_return(fig, save, show, return_fig, tight_layout=True, tight_bbox=True)
 
 
-def _dimplot_multi_color(
+def _dimplot_grid(
     adata: AnnData,
-    color: List[str],
+    color: Union[str, List[str]],
     basis: str,
+    splitby: Optional[str],
     ncol: int,
     figsize: Tuple[float, float],
     plot_func,
@@ -438,15 +457,32 @@ def _dimplot_multi_color(
     **kwargs
 ) -> Optional[plt.Figure]:
     """
-    Internal function for multi-color mode - loops through each color and plots separately.
-    This gives full control over figsize for each subplot.
+    Internal function laying out one panel per item in a regular grid.
+
+    Without ``splitby`` every ``color`` key gets its own panel (multi-color
+    mode). With ``splitby`` the same ``color`` key is drawn once per group of
+    ``adata.obs[splitby]``, each panel on its own subset of the data.
     """
     # Extract frameon from kwargs to avoid conflict with explicit parameter
     frameon_value = kwargs.pop('frameon', frameon)
-    
-    n_colors = len(color)
-    n_cols = min(ncol, n_colors)
-    n_rows = math.ceil(n_colors / n_cols)
+
+    if splitby is not None:
+        if splitby not in adata.obs.columns:
+            raise ValueError(
+                f"Column '{splitby}' not found in adata.obs. "
+                f"Available: {list(adata.obs.columns)}"
+            )
+        items = adata.obs[splitby].unique()
+    else:
+        items = color
+
+    n_items = len(items)
+    n_cols = min(ncol, n_items)
+    n_rows = math.ceil(n_items / n_cols)
+
+    if splitby is not None:
+        # figsize is per panel
+        figsize = (figsize[0] * n_cols, figsize[1] * n_rows)
 
     # Create figure with specified figsize
     fig, axes = plt.subplots(
@@ -461,17 +497,19 @@ def _dimplot_multi_color(
     else:
         axes = [axes]
 
-    # Plot each color
-    for ax, gene in zip(axes, color):
-        # Plot using scanpy with cmap and palette
-        plot_kwargs = {**kwargs}
-        if cmap is not None:
-            plot_kwargs['cmap'] = cmap
-        if palette is not None:
-            plot_kwargs['palette'] = palette
-        
+    plot_kwargs = _plot_kwargs(cmap, palette, kwargs)
+
+    # Plot each item (a color key, or a splitby group)
+    for ax, item in zip(axes, items):
+        if splitby is None:
+            data, col = adata, item
+        else:
+            # Subset data for this group
+            data = adata[adata.obs[splitby] == item].copy()
+            col = color
+
         plot_func(
-            adata, color=gene,
+            data, color=col,
             frameon=frameon_value, show=False, ax=ax,
             **plot_kwargs
         )
@@ -487,184 +525,24 @@ def _dimplot_multi_color(
                 show_arrow=show_arrow
             )
 
-        # Enhance legend with cell count
-        if show_cell_count and gene in adata.obs.columns:
-            counts = adata.obs[gene].value_counts(sort=False)
-            handles, labels = ax.get_legend_handles_labels()
-
-            if handles:
-                new_labels = [f'{lab} (N={counts[lab]})' for lab in labels if lab in counts]
-                handles = [h for h, lab in zip(handles, labels) if lab in counts]
-
-                # Compute number of legend columns (borrow scanpy.pl.umap() logic)
-                legend_ncol_computed = _compute_legend_ncol(len(new_labels), legend_ncol)
-
-                ax.legend(
-                    handles, new_labels,
-                    loc='center left',
-                    bbox_to_anchor=(1.02, 0.5),
-                    markerscale=legend_markerscale,
-                    fontsize=legend_fontsize,
-                    handletextpad=handletextpad,
-                    frameon=False,
-                    labelspacing=legend_labelspacing,
-                    ncol=legend_ncol_computed
-                )
-
-    # Hide extra axes
-    for ax in axes[n_colors:]:
-        ax.set_visible(False)
-
-    # Save figure
-    if save is not None:
-        fig.savefig(save, dpi=config.figure_dpi, bbox_inches='tight')
-
-    # Show or return
-    if return_fig:
-        return fig
-    elif show:
-        plt.show()
-        return None
-    else:
-        return fig
-
-
-def _dimplot_splitby(
-    adata: AnnData,
-    color: Optional[Union[str, List[str]]],
-    basis: str,
-    splitby: str,
-    ncol: int,
-    figsize: Tuple[float, float],
-    plot_func,
-    mini_axis: bool,
-    show_arrow: bool,
-    axis_label_fontsize: int,
-    spines_line_width: float,
-    spine_total_pt: float,
-    cross_ratio: float,
-    show_cell_count: bool,
-    legend_fontsize: int,
-    legend_markerscale: float,
-    legend_labelspacing: float,
-    handletextpad: float,
-    legend_ncol: Optional[int],
-    frameon: bool,
-    save: Optional[str],
-    show: bool,
-    return_fig: bool,
-    cmap: Optional[str] = None,
-    palette: Optional[Union[str, List[str], dict]] = None,
-    **kwargs
-) -> Optional[plt.Figure]:
-    """
-    Internal function for splitby mode.
-    """
-    # Extract frameon from kwargs to avoid conflict with explicit parameter
-    frameon_value = kwargs.pop('frameon', frameon)
-    
-    # Check if splitby column exists
-    if splitby not in adata.obs.columns:
-        raise ValueError(
-            f"Column '{splitby}' not found in adata.obs. "
-            f"Available: {list(adata.obs.columns)}"
-        )
-    
-    # Get unique groups
-    groups = adata.obs[splitby].unique()
-    n_sub = len(groups)
-    n_cols = min(ncol, n_sub)
-    n_rows = math.ceil(n_sub / n_cols)
-    
-    # Calculate figure size
-    width, height = figsize
-    fig_width = width * n_cols
-    fig_height = height * n_rows
-    
-    # Create figure
-    fig, axes = plt.subplots(
-        n_rows, n_cols,
-        figsize=(fig_width, fig_height),
-        constrained_layout=True
-    )
-    
-    # Ensure axes is 1D array
-    if n_rows * n_cols > 1:
-        axes = axes.flatten()
-    else:
-        axes = [axes]
-    
-    # Get global embedding for consistent axis bounds
-    
-    # Plot each group
-    for ax, g in zip(axes, groups):
-        # Subset data for this group
-        sub_adata = adata[adata.obs[splitby] == g].copy()
-
-        # Plot using scanpy with cmap and palette
-        plot_kwargs = {**kwargs}
-        if cmap is not None:
-            plot_kwargs['cmap'] = cmap
-        if palette is not None:
-            plot_kwargs['palette'] = palette
-        
-        plot_func(
-            sub_adata, color=color,
-            frameon=frameon_value, show=False, ax=ax,
-            **plot_kwargs
-        )
-        
-        # Apply minimal axis style if requested
-        if mini_axis:
-            _apply_mini_axis_style(
-                ax, basis,
-                axis_label_fontsize=axis_label_fontsize,
-                spines_line_width=spines_line_width,
-                spine_total_pt=spine_total_pt,
-                cross_ratio=cross_ratio,
-                show_arrow=show_arrow
+        # Enhance legend with cell count for this panel
+        if show_cell_count and isinstance(col, str) and col in data.obs.columns:
+            counts = data.obs[col].value_counts(sort=False)
+            _set_legend_with_counts(
+                ax, counts,
+                legend_fontsize=legend_fontsize,
+                legend_markerscale=legend_markerscale,
+                legend_labelspacing=legend_labelspacing,
+                handletextpad=handletextpad,
+                legend_ncol=legend_ncol,
             )
-        
-        # Enhance legend with cell count for this group
-        if show_cell_count and color and color in sub_adata.obs.columns:
-            counts = sub_adata.obs[color].value_counts(sort=False)
-            handles, labels = ax.get_legend_handles_labels()
-            
-            if handles:
-                new_labels = [f'{lab} (N={counts[lab]})' for lab in labels if lab in counts]
-                handles = [h for h, lab in zip(handles, labels) if lab in counts]
-                
-                # Compute number of legend columns (borrow scanpy.pl.umap() logic)
-                legend_ncol_computed = _compute_legend_ncol(len(new_labels), legend_ncol)
-                
-                ax.legend(
-                    handles, new_labels,
-                    loc='center left',
-                    bbox_to_anchor=(1.02, 0.5),
-                    markerscale=legend_markerscale,
-                    fontsize=legend_fontsize,
-                    handletextpad=handletextpad,
-                    frameon=False,
-                    labelspacing=legend_labelspacing,
-                    ncol=legend_ncol_computed
-                )
-        
-        # Set subplot title
-        ax.set_title(f'{splitby} = {g}')
-    
+
+        if splitby is not None:
+            # Set subplot title
+            ax.set_title(f'{splitby} = {item}')
+
     # Hide extra axes
-    for ax in axes[n_sub:]:
+    for ax in axes[n_items:]:
         ax.set_visible(False)
-    
-    # Save figure
-    if save is not None:
-        fig.savefig(save, dpi=config.figure_dpi, bbox_inches='tight')
-    
-    # Show or return
-    if return_fig:
-        return fig
-    elif show:
-        plt.show()
-        return None
-    else:
-        return fig
+
+    return save_show_return(fig, save, show, return_fig, tight_layout=False, tight_bbox=True)
