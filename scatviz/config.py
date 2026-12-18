@@ -35,7 +35,6 @@ class Config:
     
     # Figure config
     figure_dpi: int = 150
-    dpi: int = 150  # Alias for figure_dpi
     figure_format: str = "pdf"
     figure_facecolor: str = "white"
     axes_facecolor: str = "white"
@@ -69,6 +68,15 @@ class Config:
     # Custom config storage
     _custom: Dict[str, Any] = field(default_factory=dict)
     
+    @property
+    def dpi(self) -> int:
+        """Alias for :attr:`figure_dpi` (the two are always kept in sync)."""
+        return self.figure_dpi
+
+    @dpi.setter
+    def dpi(self, value: int) -> None:
+        self.figure_dpi = value
+
     def set(self, **kwargs) -> None:
         """
         Update config with keyword arguments.
