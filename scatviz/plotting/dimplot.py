@@ -25,21 +25,6 @@ def _apply_mini_axis_style(
     cross_ratio: float = 0.2,
     show_arrow: bool = True
 ):
-    """
-    Apply minimal axis style using physical units (Points, 1/72 inch).
-
-    This creates a publication-quality axis style with arrows and labels
-    positioned using absolute physical units, unaffected by figure size.
-
-    Parameters:
-        ax: Matplotlib axes
-        basis: Basis name (umap, pca, tsne)
-        axis_label_fontsize: Font size for axis labels
-        spines_line_width: Line width for axis lines
-        spine_total_pt: Total axis length in points (default: 60)
-        cross_ratio: Position of cross point as fraction of total length (default: 0.2)
-        show_arrow: Whether to draw arrow heads on the axes
-    """
     # Hide default spines and ticks
     ax.axis('off')
     ax.set_xticks([])
@@ -100,22 +85,6 @@ def _apply_mini_axis_style(
 
 
 def _compute_legend_ncol(n_categories: int, legend_ncol: Optional[int] = None) -> int:
-    """
-    Compute number of columns for legend.
-
-    If ``legend_ncol`` is explicitly specified by the user, that value is used.
-    Otherwise, the auto-arrangement logic from ``scanpy.pl.umap()`` is borrowed:
-        - n_categories <= 14  -> 1 column
-        - n_categories <= 30  -> 2 columns
-        - n_categories  > 30  -> 3 columns
-
-    Parameters:
-        n_categories: Number of legend entries (categories).
-        legend_ncol: User-specified number of columns. If None, auto-compute.
-
-    Returns:
-        Number of columns for the legend.
-    """
     if legend_ncol is not None:
         return legend_ncol
     if n_categories <= 14:
@@ -136,17 +105,6 @@ def _set_legend_with_counts(
     legend_ncol: Optional[int],
     keep_unmatched: bool = False,
 ):
-    """
-    Replace the legend labels on ``ax`` by ``label (N=count)``.
-
-    Parameters:
-        ax: Axes holding the legend produced by scanpy
-        counts: Series mapping category label -> number of cells
-        legend_ncol: Number of legend columns. If None, auto-compute
-            using scanpy.pl.umap() logic.
-        keep_unmatched: Whether to keep legend entries that have no entry in
-            ``counts`` (used by the single-color mode)
-    """
     handles, labels = ax.get_legend_handles_labels()
 
     if not handles:
@@ -186,21 +144,7 @@ def _enhance_legend(
     legend_labelspacing: float = 0.5,
     handletextpad: float = 1.2,
     legend_ncol: Optional[int] = None
-):
-    """
-    Enhance legend to show cell counts for each category.
-
-    Parameters:
-        adata: AnnData object holding the category counts
-        ax: Axes holding the legend produced by scanpy
-        color: Key in ``adata.obs`` the legend entries correspond to
-        legend_fontsize: Font size for legend
-        legend_markerscale: Marker scale in legend
-        legend_labelspacing: Spacing between legend items
-        handletextpad: Padding between legend handle and text
-        legend_ncol: Number of columns for the legend. If None, the number of
-            columns is auto-computed using scanpy.pl.umap() logic.
-    """
+    ):
     counts = adata.obs[color].value_counts(sort=False)
     _set_legend_with_counts(
         ax, counts,
@@ -214,13 +158,6 @@ def _enhance_legend(
 
 
 def _resolve_basis(adata: AnnData, basis: str):
-    """
-    Normalize the basis name and return ``(basis_key, obsm_key, plot_func)``.
-
-    Raises:
-        ValueError: If the embedding is missing from ``adata.obsm`` or scanpy
-            has no plotting function for the basis
-    """
     # Normalize basis name
     basis_key = basis.replace('X_', '').lower()
     obsm_key = f'X_{basis_key}' if not basis.startswith('X_') else basis
@@ -284,71 +221,6 @@ def dimplot(
     palette: Optional[Union[str, List[str], dict]] = None,
     **kwargs
 ) -> Optional[plt.Figure]:
-    """
-    Scatter plot in reduced dimensions with minimal axis style.
-
-    This function wraps scanpy's plotting functions with an optional
-    publication-quality minimal axis style (only left and bottom spines, custom labels).
-
-    Parameters:
-        adata: AnnData object
-        color: Keys for annotations/genes to color by
-        basis: Embedding to plot ('umap', 'pca', 'tsne', or 'X_umap', 'X_pca', etc.)
-        splitby: Column name in adata.obs to split plots by (creates multiple subplots)
-        ncol: Number of columns when splitby is used or several colors are given (default: 3)
-        figsize: Figure size (width, height). Per panel when ``splitby`` is used,
-            otherwise the size of the whole figure.
-        mini_axis: Use minimal axis style (only left/bottom spines)
-        axis_label_fontsize: Font size for axis labels (UMAP1, UMAP2)
-        spines_line_width: Line width for axis lines
-        spine_total_pt: Total axis length in points (default: 60)
-        cross_ratio: Position of cross point as fraction of total length (default: 0.2)
-        show_cell_count: Show cell count in legend labels
-        legend_fontsize: Font size for legend
-        legend_markerscale: Marker scale in legend
-        legend_labelspacing: Spacing between legend items
-        handletextpad: Padding between legend handle and text
-        legend_ncol: Number of columns for the legend. If None (default), the
-            number of columns is auto-computed using scanpy.pl.umap() logic:
-            1 column when n_categories <= 14, 2 columns when n_categories <= 30,
-            and 3 columns when n_categories > 30. If a value is specified, it
-            takes priority over the auto-computation.
-        frameon: Whether to show frame around the plot (passed to scanpy).
-            When False, removes the axis frame/border. Default is True.
-        save: Filename to save plot
-        show: Whether to show plot
-        return_fig: Whether to return figure object
-        ax: Existing axes to plot on (ignored if splitby is specified)
-        cmap: Colormap for continuous gene expression values (passed to scanpy)
-        palette: Color palette for categorical cell type annotations (passed to scanpy)
-        **kwargs: Additional arguments passed to scanpy plotting functions
-
-    Returns:
-        Figure object if return_fig=True, else None
-
-    Raises:
-        ValueError: If ``splitby`` is combined with several ``color`` keys
-
-    Examples:
-        >>> import scatviz as pys
-        >>>
-        >>> # Plot UMAP with minimal axis style
-        >>> pys.pl.dimplot(adata, color='clusters', basis='umap')
-        >>>
-        >>> # Plot split by group
-        >>> pys.pl.dimplot(adata, color='celltype', basis='umap', splitby='sample')
-        >>>
-        >>> # Plot without minimal axis style
-        >>> pys.pl.dimplot(adata, color='clusters', basis='umap', mini_axis=False)
-        >>>
-        >>> # Plot with custom colormap and palette
-        >>> pys.pl.dimplot(adata, color='gene1', basis='umap', cmap='viridis')
-        >>> pys.pl.dimplot(adata, color='clusters', basis='umap', palette='Set1')
-        >>>
-        >>> # Plot without frame border
-        >>> pys.pl.dimplot(adata, color='clusters', basis='umap', frameon=False)
-    """
-    # Extract frameon from kwargs to avoid conflict with explicit parameter
     frameon_value = kwargs.pop('frameon', frameon)
 
     # Normalize basis name and get the matching scanpy plotting function
@@ -456,13 +328,6 @@ def _dimplot_grid(
     palette: Optional[Union[str, List[str], dict]] = None,
     **kwargs
 ) -> Optional[plt.Figure]:
-    """
-    Internal function laying out one panel per item in a regular grid.
-
-    Without ``splitby`` every ``color`` key gets its own panel (multi-color
-    mode). With ``splitby`` the same ``color`` key is drawn once per group of
-    ``adata.obs[splitby]``, each panel on its own subset of the data.
-    """
     # Extract frameon from kwargs to avoid conflict with explicit parameter
     frameon_value = kwargs.pop('frameon', frameon)
 
