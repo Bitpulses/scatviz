@@ -20,15 +20,6 @@ from ..config import config
 
 
 def validate_anndata(adata: AnnData) -> None:
-    """
-    Validate AnnData object for plotting.
-    
-    Parameters:
-        adata: AnnData object to validate
-        
-    Raises:
-        ValueError: If adata is not valid
-    """
     if not isinstance(adata, AnnData):
         raise TypeError(f"Expected AnnData object, got {type(adata)}")
     
@@ -43,16 +34,6 @@ def get_color_palette(
     n_colors: int,
     color_map: Optional[str] = None
 ) -> List[str]:
-    """
-    Get a color palette with n_colors distinct colors.
-    
-    Parameters:
-        n_colors: Number of colors needed
-        color_map: Name of colormap to use (None for default)
-        
-    Returns:
-        List of color hex strings
-    """
     if color_map is None:
         color_map = config.categorical_color_map
     
@@ -86,15 +67,6 @@ def set_colors_for_categorical_obs(
     palette: Optional[Union[str, List[str]]] = None,
     force_update: bool = False
 ) -> None:
-    """
-    Set colors for a categorical observation in adata.uns.
-    
-    Parameters:
-        adata: AnnData object
-        key: Key in adata.obs to color
-        palette: Color palette name or list of colors
-        force_update: Whether to force update existing colors
-    """
     if key not in adata.obs.columns:
         raise ValueError(f"Key '{key}' not found in adata.obs")
     
@@ -139,21 +111,6 @@ def setup_axes(
     sharey: bool = False,
     **kwargs
 ) -> Tuple[Figure, np.ndarray]:
-    """
-    Setup matplotlib figure and axes for multi-panel plots.
-    
-    Parameters:
-        n_panels: Number of panels needed
-        ncols: Number of columns (auto-calculated if None)
-        figsize: Figure size (width, height)
-        dpi: Dots per inch
-        sharex: Whether to share x-axis
-        sharey: Whether to share y-axis
-        **kwargs: Additional arguments passed to plt.subplots
-        
-    Returns:
-        Tuple of (figure, axes_array)
-    """
     # Calculate grid dimensions
     if ncols is None:
         ncols = min(n_panels, 5)  # Max 5 columns by default
@@ -205,16 +162,6 @@ def save_figure(
     dpi: Optional[int] = None,
     **kwargs
 ) -> None:
-    """
-    Save figure to file.
-    
-    Parameters:
-        fig: Matplotlib figure object
-        filename: Output filename
-        format: File format (pdf, png, svg, etc.)
-        dpi: Dots per inch
-        **kwargs: Additional arguments passed to fig.savefig
-    """
     if filename is None:
         return
     
@@ -250,20 +197,6 @@ def save_show_return(
     tight_layout: bool = True,
     tight_bbox: bool = False,
 ) -> Optional[Figure]:
-    """
-    Shared "save / show / return" tail used by the plotting functions.
-
-    Parameters:
-        fig: Matplotlib figure object
-        save: Filename to save the figure to (None skips saving)
-        show: Whether to display the figure (a tight layout is applied first)
-        return_fig: Whether to return the figure object instead of showing it
-        tight_layout: Whether to call ``plt.tight_layout()`` before showing
-        tight_bbox: Save with ``bbox_inches='tight'`` instead of the global save config
-
-    Returns:
-        The figure if ``return_fig`` is True or neither showing nor saving is requested
-    """
     if save is not None:
         if tight_bbox:
             fig.savefig(save, dpi=config.figure_dpi, bbox_inches='tight')
@@ -288,15 +221,6 @@ def get_group_mean_expression(
     layer: Optional[str] = None,
     use_raw: bool = False,
 ) -> pd.DataFrame:
-    """
-    Mean expression of ``var_names`` per group of ``adata.obs[groupby]``.
-
-    Shared by heatmap, matrixplot and tracksplot. The rows follow the
-    category order when ``groupby`` is categorical (sorted strings otherwise).
-
-    Returns:
-        DataFrame with one row per group and one column per gene
-    """
     var_names = [var_names] if isinstance(var_names, str) else list(var_names)
 
     groups = adata.obs[groupby]
@@ -313,16 +237,6 @@ def get_group_mean_expression(
 
 
 def scale_expression(plot_df: pd.DataFrame, standard_scale: Optional[str], groupby: Optional[str] = None) -> pd.DataFrame:
-    """
-    Min-max scale a group x gene expression matrix.
-
-    Parameters:
-        plot_df: Expression matrix (rows: groups or cells, columns: genes)
-        standard_scale: ``'var'`` scales each gene (column), ``'group'`` (or
-            ``'obs'``) scales each row; None leaves the values unchanged
-        groupby: Only meaningful for ``'group'``: without a grouping each row is
-            a single cell, so the data are left unchanged (heatmap behaviour)
-    """
     if standard_scale == 'var':
         # Standardize per gene (column)
         plot_df = (plot_df - plot_df.min()) / (plot_df.max() - plot_df.min())
@@ -339,18 +253,6 @@ def get_obs_values(
     layer: Optional[str] = None,
     use_raw: bool = False
 ) -> Union[np.ndarray, pd.DataFrame]:
-    """
-    Extract values from AnnData object.
-    
-    Parameters:
-        adata: AnnData object
-        keys: Key(s) to extract (gene names or obs columns)
-        layer: Layer to use for expression data
-        use_raw: Whether to use raw data
-        
-    Returns:
-        Array or DataFrame of values
-    """
     if isinstance(keys, str):
         keys = [keys]
     
@@ -393,17 +295,6 @@ def get_dim_coords(
     basis: str = "X_umap",
     dim: int = 2
 ) -> np.ndarray:
-    """
-    Get dimensionality reduction coordinates.
-    
-    Parameters:
-        adata: AnnData object
-        basis: Key in adata.obsm for coordinates
-        dim: Number of dimensions to return
-        
-    Returns:
-        Array of shape (n_obs, dim)
-    """
     if basis not in adata.obsm:
         raise ValueError(
             f"Basis '{basis}' not found in adata.obsm. "
@@ -427,18 +318,6 @@ def add_colorbar(
     orientation: str = "vertical",
     **kwargs
 ) -> plt.colorbar:
-    """
-    Add colorbar to axes.
-    
-    Parameters:
-        ax: Axes object
-        label: Colorbar label
-        orientation: 'vertical' or 'horizontal'
-        **kwargs: Additional arguments for colorbar
-        
-    Returns:
-        Colorbar object
-    """
     sm = plt.cm.ScalarMappable(cmap=kwargs.get('cmap', config.color_map))
     sm.set_array([])
     
@@ -456,17 +335,6 @@ def format_axes(
     frameon: Optional[bool] = None,
     fontsize: Optional[int] = None
 ) -> None:
-    """
-    Format axes appearance.
-    
-    Parameters:
-        ax: Axes object
-        title: Plot title
-        xlabel: X-axis label
-        ylabel: Y-axis label
-        frameon: Whether to show frame
-        fontsize: Font size for labels
-    """
     if fontsize is None:
         fontsize = config.fontsize
     
