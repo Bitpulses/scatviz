@@ -10,9 +10,7 @@ from .utils import (
     write_h5ad,
     merge_adata,
     subsample_adata,
-    get_genes_in_region,
-    normalize_counts,
-    log_transform,
+    log_normalization
 )
 
 __all__ = [
@@ -21,7 +19,5 @@ __all__ = [
     "write_h5ad",
     "merge_adata",
     "subsample_adata",
-    "get_genes_in_region",
-    "normalize_counts",
-    "log_transform",
+    "log_normalization",
 ]
