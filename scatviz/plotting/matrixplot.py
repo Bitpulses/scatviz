@@ -33,28 +33,6 @@ def matrixplot(
     return_fig: bool = False,
     **kwargs
 ) -> Optional[plt.Figure]:
-    """
-    Create matrix plot for gene expression.
-    
-    Similar to heatmap but with a cleaner, more compact visualization.
-    
-    Parameters:
-        adata: AnnData object
-        var_names: Gene name(s) to plot
-        groupby: Key in adata.obs to group cells by
-        layer: Layer in adata.layers to use
-        use_raw: Whether to use adata.raw
-        standard_scale: Standardize expression ('var', 'group')
-        cmap: Colormap
-        swap_axes: Whether to swap axes
-        show: Whether to show plot
-        save: Filename to save plot
-        return_fig: Whether to return figure
-        **kwargs: Additional arguments
-        
-    Returns:
-        Figure if return_fig=True, else None
-    """
     validate_anndata(adata)
     
     # Normalize var_names
