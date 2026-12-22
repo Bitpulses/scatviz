@@ -148,80 +148,6 @@ def _plot_single_panel(
 
 
 class DegDiffPctPlot:
-    """DEG differential percentage plot for visualizing marker genes.
-
-    This plot shows the relationship between differential percentage (diff_pct)
-    and adjusted p-value for marker genes, with color representing log fold change.
-    The diff_pct is calculated as pct_nz_group - pct_nz_reference.
-
-    When ``group_col`` exists in the DataFrame, the plot automatically creates
-    subplots for each category, with titles derived from the group names.
-
-    Parameters
-    ----------
-    df
-        DataFrame from sc.get.rank_genes_groups_df(adata, None).
-        Must contain columns: names, pvals_adj, logfoldchanges, pct_nz_group, pct_nz_reference.
-        If a ``group_col`` column exists (default 'group'), subplots are created per category.
-    group_col
-        Column name for grouping/comparison. Default is 'group'.
-        Titles are automatically set to each category value.
-        If the column does not exist in df, a single plot is created.
-    title
-        Title for the plot. If None, auto-generated from group_col categories.
-        For multi-panel plots, this sets a global suptitle.
-    figsize
-        Figure size as (width, height). Default is (6, 5) for single panel,
-        auto-calculated for multi-panel.
-    ncols
-        Number of columns for multi-panel layout. Default is None (auto-calculated).
-    cmap
-        Colormap for log fold change. Default is 'RdBu_r'.
-    vmin
-        Minimum value for color mapping. Default is -3.
-    vmax
-        Maximum value for color mapping. Default is 3.
-    vcenter
-        Center value for diverging color normalization. Default is None (linear scale).
-    norm
-        Matplotlib Normalize object. Mutually exclusive with vmin/vmax/vcenter.
-    dot_size
-        Size of scatter dots. Default is 25.
-    dot_lw
-        Line width of dot edges. Default is 0.3.
-    dot_edgecolor
-        Edge color of scatter dots. Default is 'black'.
-    n_top
-        Number of top genes to annotate per direction. Default is 15.
-    min_diff_pct
-        Minimum absolute diff_pct for annotation. Default is 0.4.
-    colorbar_shrink
-        Shrink factor for colorbar. Default is 0.4.
-    colorbar_aspect
-        Aspect ratio for colorbar. Default is 10.
-    label_fontsize
-        Font size for axis labels. Default is 10.
-    title_fontsize
-        Font size for title. Default is 12.
-    annotate_fontsize
-        Font size for gene annotations. Default is 8.
-    ax
-        Matplotlib axes object. Only works for single-panel plots.
-
-    Examples
-    --------
-    >>> import scanpy as sc
-    >>> adata = sc.read("data.h5ad")
-    >>> sc.pp.normalize_total(adata, target_sum=1e4)
-    >>> sc.pp.log1p(adata)
-    >>> sc.tl.rank_genes_groups(adata, "clusters", method="wilcoxon", pts=True)
-    >>> df_raw = sc.get.rank_genes_groups_df(adata, None)
-    >>> # Auto multi-panel from 'group' column
-    >>> DegDiffPctPlot(df_raw).make_figure()
-    >>> plt.show()
-
-    """
-
     DEFAULT_FIGSIZE = (6, 5)
     DEFAULT_CMAP = "RdBu_r"
     DEFAULT_VMIN = -3
@@ -398,14 +324,6 @@ class DegDiffPctPlot:
         return self
 
     def make_figure(self) -> Axes | np.ndarray:
-        """Make the DEG diff_pct plot figure.
-
-        Returns
-        -------
-        Axes or ndarray of Axes
-            Single Axes for one group, or array of Axes for multiple groups.
-
-        """
         colornorm = _check_colornorm(
             vmin=self.vmin, vmax=self.vmax,
             vcenter=self.vcenter, norm=self.norm,
@@ -537,90 +455,6 @@ def deg_diffpct_plot(
     return_fig: bool = False,
     **kwds,
 ) -> DegDiffPctPlot | None:
-    """Make a DEG differential percentage plot for marker genes.
-
-    This plot shows the relationship between differential percentage (diff_pct)
-    and adjusted p-value for marker genes, with color representing log fold change.
-    The diff_pct is calculated as pct_nz_group - pct_nz_reference.
-
-    When ``group_col`` exists in df, subplots are automatically created for each
-    category with titles derived from the group names.
-
-    Parameters
-    ----------
-    df
-        DataFrame from sc.get.rank_genes_groups_df(adata, None).
-        Must contain columns: names, pvals_adj, logfoldchanges, pct_nz_group, pct_nz_reference.
-    group_col
-        Column name for grouping/comparison. Default is 'group'.
-        Titles are automatically set to each category value.
-        If the column does not exist in df, a single plot is created.
-    title
-        Title for the plot. If None, auto-generated from group_col categories.
-        For multi-panel plots, this sets a global suptitle.
-    figsize
-        Figure size as (width, height). Default is (6, 5) for single panel,
-        auto-calculated for multi-panel.
-    ncols
-        Number of columns for multi-panel layout. Default is None (auto-calculated, max 4).
-    cmap
-        Colormap for log fold change. Default is 'RdBu_r'.
-    vmin
-        Minimum value for color mapping. Default is -3.
-    vmax
-        Maximum value for color mapping. Default is 3.
-    vcenter
-        Center value for diverging color normalization. Default is None (linear scale).
-    norm
-        Matplotlib Normalize object. Mutually exclusive with vmin/vmax/vcenter.
-    dot_size
-        Size of scatter dots. Default is 25.
-    dot_lw
-        Line width of dot edges. Default is 0.3.
-    dot_edgecolor
-        Edge color of scatter dots. Default is 'black'.
-    n_top
-        Number of top genes to annotate per direction. Default is 15.
-    min_diff_pct
-        Minimum absolute diff_pct for annotation. Default is 0.4.
-    colorbar_shrink
-        Shrink factor for colorbar. Default is 0.4.
-    colorbar_aspect
-        Aspect ratio for colorbar. Default is 10.
-    label_fontsize
-        Font size for axis labels. Default is 10.
-    title_fontsize
-        Font size for title. Default is 12.
-    annotate_fontsize
-        Font size for gene annotations. Default is 8.
-    ax
-        Matplotlib axes object. Only works for single-panel plots.
-    show
-        Whether to show the plot. Default is True.
-    save
-        If True or a string, save the figure.
-    return_fig
-        If True, returns the DegDiffPctPlot object.
-
-    Returns
-    -------
-    If `return_fig` is True, returns a :class:`~scatviz.plotting.DegDiffPctPlot` object.
-
-    Examples
-    --------
-    >>> import scanpy as sc
-    >>> adata = sc.read("data.h5ad")
-    >>> sc.pp.normalize_total(adata, target_sum=1e4)
-    >>> sc.pp.log1p(adata)
-    >>> sc.tl.rank_genes_groups(adata, "clusters", method="wilcoxon", pts=True)
-    >>> df_raw = sc.get.rank_genes_groups_df(adata, None)
-    >>> # Auto multi-panel from 'group' column
-    >>> deg_diffpct_plot(df_raw)
-    >>> # Single group
-    >>> df = df_raw[df_raw['group'] == 'Ductal'].copy()
-    >>> deg_diffpct_plot(df)
-
-    """
     dp = DegDiffPctPlot(
         df,
         group_col=group_col,
