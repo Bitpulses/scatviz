@@ -45,60 +45,6 @@ def violin(
     return_fig: bool = False,
     **kwargs
 ) -> Optional[plt.Figure]:
-    """
-    Create violin plots for gene expression with optional boxplot and background fill.
-    
-    This function wraps scanpy's violin plot with enhanced features:
-    - Optional boxplot overlay
-    - Gradient background fill
-    - Customizable spine colors
-    
-    Parameters:
-        adata: AnnData object
-        var_names: Gene name(s) to plot
-        groupby: Key in adata.obs to group cells by (default: 'clusters')
-        layer: Layer in adata.layers to use for expression data (default: None).
-               Mutually exclusive with use_raw.
-        use_raw: Whether to use adata.raw for expression data (default: False).
-                 Mutually exclusive with layer.
-        ncols: Number of columns in the figure (default: 3)
-        figsize: Figure size (width, height). Auto-calculated if None.
-        stripplot: Whether to show strip plot (default: False)
-        jitter: Jitter for strip plot (default: 0.25)
-        add_boxplot: Whether to add boxplot overlay (default: True)
-        box_width: Width of boxplot boxes (default: 0.1)
-        box_color: Color for boxplot boxes (default: 'black')
-        median_color: Color for median line in boxplot (default: 'white')
-        add_bgfill: Whether to add gradient background fill (default: True)
-        bg_alpha: Alpha for background fill (default: 0.15)
-        spine_color: Color for axes spines (default: 'black')
-        spine_linewidth: Line width for spines (default: 1.2)
-        rotation: Rotation angle for x-axis labels (default: 45)
-        ylabel: Y-axis label (default: 'Expression Levels')
-        xlabel: X-axis label (default: '')
-        show: Whether to show plot (default: True)
-        save: Filename to save plot
-        return_fig: Whether to return figure (default: False)
-        **kwargs: Additional arguments passed to sc.pl.violin
-        
-    Returns:
-        Figure if return_fig=True, else None
-        
-    Examples:
-        >>> import scatviz as pys
-        >>> 
-        >>> # Single gene violin plot
-        >>> pys.pl.violin(adata, 'Gcg', groupby='clusters')
-        >>> 
-        >>> # Multiple genes with custom config
-        >>> pys.pl.violin(adata, ['Gcg', 'Malat1', 'Pyy'], groupby='clusters', ncols=2)
-        >>> 
-        >>> # Use data from a specific layer
-        >>> pys.pl.violin(adata, 'Gcg', groupby='clusters', layer='normalized')
-        >>> 
-        >>> # Use raw data
-        >>> pys.pl.violin(adata, 'Gcg', groupby='clusters', use_raw=True)
-    """
     # Normalize var_names
     if isinstance(var_names, str):
         var_names = [var_names]
