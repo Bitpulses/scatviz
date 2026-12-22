@@ -62,7 +62,6 @@ if TYPE_CHECKING:
     from scanpy.plotting._utils import ColorLike, _AxesSubplot
 
 
-@_doc_params(common_plot_args=doc_common_plot_args)
 class DotPlot(BasePlot):
     DEFAULT_SAVE_PREFIX = "dotplot_"
     DEFAULT_COLORMAP = "Reds"
@@ -808,13 +807,6 @@ class DotPlot(BasePlot):
 
         return normalize
 
-
-@_doc_params(
-    show_save_ax=doc_show_save_ax,
-    common_plot_args=doc_common_plot_args,
-    groupby_plots_args=doc_common_groupby_plot_args,
-    vminmax=doc_vboundnorm,
-)
 def dotplot(
     adata: AnnData,
     var_names: _VarNames | Mapping[str, _VarNames],
