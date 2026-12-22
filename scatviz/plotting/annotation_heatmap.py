@@ -39,32 +39,6 @@ def _require_pycomplexheatmap() -> None:
 
 
 class AnnotationHeatmap:
-    """
-    Annotated heatmap for single-cell gene expression visualization.
-    
-    This class wraps PyComplexHeatmap to create heatmaps with row and column
-    annotations for visualizing gene expression patterns across cell groups.
-    
-    Parameters:
-        adata: AnnData object containing expression data
-        genes: List of genes to plot
-        groupby: Column in adata.obs for grouping cells (columns)
-        gene_groupby: Column in markers DataFrame for grouping genes (rows)
-        markers: DataFrame with marker genes (optional, for gene grouping)
-        layer: Layer to use for expression data
-        use_raw: Whether to use raw data
-        standard_scale: Whether to standardize expression values
-            - None: no scaling (use raw values)
-            - 'gene': z-score per gene (row)
-            - 'cell': z-score per cell (column)
-        aggregate: How to aggregate cells within groups
-            - None: plot all cells
-            - 'mean': plot mean expression per group
-            - 'median': plot median expression per group
-        categories_order: Order of categories for the groupby column.
-            If None, uses the natural order from adata.obs.
-    """
-    
     def __init__(
         self,
         adata: AnnData,
@@ -333,51 +307,6 @@ class AnnotationHeatmap:
         return_fig: bool = False,
         **kwargs
     ) -> Optional[plt.Figure]:
-        """
-        Plot the annotated heatmap.
-        
-        Parameters:
-            figsize: Figure size (width, height)
-            row_cluster: Whether to cluster rows
-            col_cluster: Whether to cluster columns
-            row_dendrogram: Whether to show row dendrogram (cluster tree).
-                If False and row_cluster=True, dendrogram will be shown automatically.
-            col_dendrogram: Whether to show column dendrogram (cluster tree).
-                If False and col_cluster=True, dendrogram will be shown automatically.
-            row_split: How to split rows
-                - None: no split (default)
-                - True: split by gene groups (if add_row_annotation was called)
-                - int: split into N groups based on hierarchical clustering
-                - pd.Series: split by categorical values (index must match row names)
-                - pd.DataFrame: split by multiple columns
-            col_split: How to split columns
-                - None: no split (default)
-                - int: split into N groups based on hierarchical clustering
-                - str: column name from adata.obs (convenience feature)
-                - pd.Series: split by categorical values (index must match column names)
-                - pd.DataFrame: split by multiple columns
-            show_rownames: Whether to show row names
-            row_names_side: Side for row names ('left' or 'right')
-            show: Whether to display the figure
-            return_fig: Whether to return the figure
-            **kwargs: Additional arguments passed to ClusterMapPlotter
-                Clustering: row_cluster_method, row_cluster_metric, col_cluster_method, col_cluster_metric
-                Dendrogram: row_dendrogram_size, col_dendrogram_size, row_dendrogram_kws, col_dendrogram_kws
-                Split: row_split_order, col_split_order, row_split_gap, col_split_gap, subplot_gap
-                Legend: legend, legend_kws, legend_order, legend_anchor, legend_gap, legend_width,
-                        legend_hpad, legend_vpad, legend_side
-                Heatmap: cmap, label, vmin, vmax, center, xlabel, ylabel, xlabel_kws, ylabel_kws,
-                         xlabel_side, ylabel_side, rasterized, verbose
-                Labels: show_colnames, col_names_side, xticklabels_kws, yticklabels_kws
-                Other: annot, fmt, mask, linewidths, linecolor, na_col, etc.
-            
-        Returns:
-            Figure if return_fig is True, else None
-        
-        Note:
-            When row_cluster=True, row_dendrogram is automatically set to True unless explicitly specified.
-            When col_cluster=True, col_dendrogram is automatically set to True unless explicitly specified.
-        """
         col_ha = self._create_col_annotation()
         left_ha = self._create_row_annotation()
         
@@ -490,57 +419,6 @@ def annotation_heatmap(
     return_fig: bool = False,
     **kwargs
 ) -> Optional[plt.Figure]:
-    """
-    Create an annotated heatmap for gene expression visualization.
-    
-    This is a convenience function for AnnotationHeatmap.
-    
-    Parameters:
-        adata: AnnData object containing expression data
-        genes: List of genes to plot
-        groupby: Column in adata.obs for grouping cells
-        gene_groupby: Column in markers DataFrame for grouping genes
-        markers: DataFrame with marker genes
-        layer: Layer to use for expression data
-        use_raw: Whether to use raw data
-        standard_scale: Whether to standardize expression values
-            - None: no scaling
-            - 'gene': z-score per gene (default)
-            - 'cell': z-score per cell
-        aggregate: How to aggregate cells within groups
-            - None: plot all cells
-            - 'mean': plot mean expression per group
-            - 'median': plot median expression per group
-        categories_order: Order of categories for the groupby column
-        col_annotations: Column(s) from adata.obs for column annotations
-        col_split: How to split columns
-            - None: no split (default)
-            - int: split into N groups based on clustering
-            - pd.Series: split by categorical values
-            - pd.DataFrame: split by multiple columns
-            - str: column name from adata.obs (convenience feature)
-        row_split: How to split rows
-            - None: no split (default)
-            - int: split into N groups based on clustering
-            - pd.Series: split by categorical values
-            - pd.DataFrame: split by multiple columns
-            - True: split by gene groups (if gene_groupby is provided)
-        row_annotation: Series mapping gene names to group labels
-        show: Whether to display the figure
-        return_fig: Whether to return the figure
-        **kwargs: Additional arguments passed to plot()
-            Clustering: row_cluster, col_cluster, row_cluster_method, row_cluster_metric,
-                        col_cluster_method, col_cluster_metric
-            Dendrogram: row_dendrogram, col_dendrogram, row_dendrogram_size, col_dendrogram_size
-            Split: row_split_order, col_split_order, row_split_gap, col_split_gap, subplot_gap
-            Legend: legend, legend_kws, legend_order, legend_anchor, legend_gap, legend_width,
-                    legend_hpad, legend_vpad, legend_side
-            Heatmap: cmap, label, vmin, vmax, center, xlabel, ylabel, rasterized, verbose
-            Other: annot, fmt, mask, linewidths, linecolor, na_col, etc.
-        
-    Returns:
-        Figure if return_fig is True, else None
-    """
     hm = AnnotationHeatmap(
         adata=adata,
         genes=genes,
