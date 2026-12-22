@@ -32,62 +32,6 @@ def stacked_violin(adata: AnnData,
                    hspace: Union[int, float] = 0,
                    show_internal_spines: bool = True
                    ) -> sns.FacetGrid:
-    """
-    Plot a stacked violin plot for gene expression across different groups.
-
-    Parameters
-    ----------
-    adata
-        Annotated data matrix (AnnData object).
-    keys
-        Variables to plot (e.g., gene names or obs columns). Can be a single string or a list.
-    groupby
-        The key of the observation grouping to consider (e.g., 'cell_type' or 'cluster').    use_raw
-        Use `adata.raw` for plotting. Default is False.
-    layer
-        Name of the AnnData object layer that wants to be plotted. If None, uses `adata.X`.
-    only_boxplot
-        If True, plot only boxplots instead of violins.
-    show_box
-        Whether to draw a narrow boxplot inside the violins.
-    swap_axes
-        If True, swap the x and y axes (genes on x-axis, groups on y-axis).
-    violin_color_by
-        Basis for coloring the violins. Options: 'row' or 'column'.
-    palette
-        Colors to use for plotting. Can be a seaborn palette name, a list of colors, or a dict mapping.
-    bg_mode
-        Background coloring mode. 'row' colors the entire row, 'column' colors individual columns. 
-        Set to None to disable background coloring.
-    bg_alpha
-        Transparency level for the background colors (0 to 1).
-    aspect
-        Aspect ratio of each facet (width / height).
-    height
-        Height of each facet in inches.
-    figsize
-        Overall figure size as (width, height) in inches. If provided, overrides
-        `aspect` and `height`. Default is None (use aspect/height).
-    fs
-        Base font size for labels and ticks.
-    lw
-        Line width for spines, boxplots, and violin outlines.
-    pad
-        Padding between labels and axes.
-    hspace
-        Vertical spacing between stacked subplots. Set to 0 for a "tight" stacked look.
-    show_internal_spines
-        Whether to show the top/bottom spines between adjacent facets.
-
-    Returns
-    -------
-    sns.FacetGrid
-        The Seaborn FacetGrid object containing the plot.
-    
-    Example
-    -------
-    >>> stacked_violin(adata=adata, keys=keys,layer="log1p",groupby='clusters',violin_color_by = "column")
-    """
 
     # Handle potential None for keys to avoid TypeError during concatenation
     keys_list = [keys] if isinstance(keys, str) else (keys if keys is not None else [])
@@ -154,7 +98,6 @@ def stacked_violin(adata: AnnData,
 
     # 5. Iterative customization
     for i, ax in enumerate(g.axes.flat):
-        # 强制统一 X 轴范围，确保背景色块对齐
         ax.set_xlim(fixed_x_min, fixed_x_max)
 
         # Background logic
@@ -163,7 +106,6 @@ def stacked_violin(adata: AnnData,
             ax.patch.set_alpha(bg_alpha)
         elif bg_mode == "column":
             for j, x_color in enumerate(x_colors):
-                # 每个色块占据 1.0 个单位宽度，从 j-0.5 到 j+0.5
                 ax.axvspan(j - 0.5, j + 0.5, facecolor=x_color, alpha=bg_alpha, zorder=0, lw=0)
 
         # Spine settings
@@ -181,16 +123,13 @@ def stacked_violin(adata: AnnData,
                 spine.set_linewidth(lw)
                 spine.set_edgecolor('black')
 
-        # --- Y轴范围校准 ---
         y_min, y_max = ax.get_ylim()
         ax.set_ylim(y_min, y_max) 
         
-        # --- 刻度与标签 ---
         ax.yaxis.tick_right()
         ax.tick_params(axis='y', which='major', labelright=True, labelleft=False, right=True, width=lw, length=4, labelsize=fs-2)
         ax.set_ylabel(unique_rows[i], rotation=0, ha='right', va='center', fontweight='normal', fontsize=fs, labelpad=pad)
         
-        # 左侧指示刻度
         ax.set_yticks([y_max / 2], minor=True)
         ax.tick_params(axis='y', which='minor', left=True, right=False, width=lw, length=4)
 
