@@ -45,44 +45,6 @@ def heatmap(
     return_fig: bool = False,
     **kwargs
 ) -> Optional[plt.Figure]:
-    """
-    Create heatmap of gene expression.
-    
-    This function creates heatmaps showing expression levels of genes
-    across cells or cell groups.
-    
-    Parameters:
-        adata: AnnData object
-        var_names: Gene name(s) to plot
-        groupby: Key in adata.obs to group cells by
-        layer: Layer in adata.layers to use
-        use_raw: Whether to use adata.raw
-        standard_scale: Standardize expression ('var': per gene (column); 'obs' or
-            'group': per group (row), the latter only when ``groupby`` is given)
-        swap_axes: Whether to swap x and y axes
-        show_gene_labels: Whether to show gene names
-        show_group_labels: Whether to show group labels
-        cmap: Colormap
-        dendrogram: Whether to show dendrogram (requires groupby)
-        vmin: Minimum value for color scale
-        vmax: Maximum value for color scale
-        vcenter: Center value for diverging colormap
-        figsize: Figure size
-        show: Whether to show plot
-        save: Filename to save plot
-        return_fig: Whether to return figure
-        **kwargs: Additional arguments for seaborn.heatmap
-        
-    Returns:
-        Figure if return_fig=True, else None
-        
-    Examples:
-        >>> import scatviz as pys
-        >>> 
-        >>> # Heatmap of marker genes
-        >>> genes = ['CD4', 'CD8A', 'CD19', 'CD14']
-        >>> pys.pl.heatmap(adata, genes, groupby='leiden')
-    """
     validate_anndata(adata)
     
     # Normalize var_names
