@@ -25,86 +25,6 @@ if TYPE_CHECKING:
 
 
 class SankeyPlot:
-    """Sankey plot for visualizing cell transitions between two categorical variables.
-
-    This plot shows the flow of cells between categories in two columns of
-    `adata.obs`. The width of the flows is proportional to the number of cells
-    transitioning between categories.
-
-    Parameters
-    ----------
-    adata
-        Annotated data matrix.
-    left_col
-        Column name in `adata.obs` for the left side of the Sankey plot.
-    right_col
-        Column name in `adata.obs` for the right side of the Sankey plot.
-    title
-        Title for the plot.
-    figsize
-        Figure size as (width, height). Default is (12, 8).
-    ax
-        Matplotlib axes object to plot on. If None, a new figure is created.
-    left_colors
-        Dictionary mapping left categories to colors. If None, colors are
-        taken from `adata.uns[f"{left_col}_colors"]` or generated automatically.
-    right_colors
-        Dictionary mapping right categories to colors. If None, colors are
-        taken from `adata.uns[f"{right_col}_colors"]` or generated automatically.
-    cmap
-        Colormap to use for generating colors if not provided.
-    bar_width
-        Width of the category bars. Default is 0.4.
-    gap_ratio
-        Ratio of gap between bars relative to total cells. Default is 0.02.
-    flow_alpha
-        Transparency of the flow lines. Default is 0.3.
-    bar_alpha
-        Transparency of the category bars. Default is 0.9.
-    show_flow_edge
-        Whether to draw edges around flow lines. Default is False.
-    flow_edge_color
-        Color of flow line edges. Default is "black".
-    flow_edge_lw
-        Line width of flow edges. Default is 0.5.
-    bar_edge_color
-        Color of bar edges. Default is "black".
-    bar_edge_lw
-        Line width of bar edges. Default is 1.0.
-    label_fontsize
-        Font size for category labels. Default is 10.
-    label_offset
-        Offset of labels from bars. Default is 0.1.
-    show_counts
-        Whether to show cell counts on bars. Default is False.
-    count_fontsize
-        Font size for count labels. Default is 8.
-    sort_left
-        How to sort left categories: "size" (by count), "name" (alphabetically),
-        or None (original order). Default is None.
-    sort_right
-        How to sort right categories: "size" (by count), "name" (alphabetically),
-        or None (original order). Default is None.
-    left_order
-        Explicit order for left categories. Overrides sort_left.
-    right_order
-        Explicit order for right categories. Overrides sort_right.
-    min_flow_size
-        Minimum number of cells to draw a flow. Default is 0.
-
-    Examples
-    --------
-    >>> import scanpy as sc
-    >>> adata = sc.datasets.pbmc68k_reduced()
-    >>> sc.pl.SankeyPlot(adata, 'bulk_labels', 'phase').show()
-
-    Customize colors and style
-
-    >>> sc.pl.SankeyPlot(adata, 'bulk_labels', 'phase',
-    ...     flow_alpha=0.5, bar_width=0.5).show()
-
-    """
-
     DEFAULT_FIGSIZE = (12, 8)
     DEFAULT_BAR_WIDTH = 0.4
     DEFAULT_GAP_RATIO = 0.02
@@ -266,42 +186,6 @@ class SankeyPlot:
         show_counts: bool | Empty = _empty,
         count_fontsize: int | Empty = _empty,
     ) -> Self:
-        """Modify plot visual parameters.
-
-        Parameters
-        ----------
-        bar_width
-            Width of the category bars.
-        gap_ratio
-            Ratio of gap between bars relative to total cells.
-        flow_alpha
-            Transparency of the flow lines.
-        bar_alpha
-            Transparency of the category bars.
-        show_flow_edge
-            Whether to draw edges around flow lines.
-        flow_edge_color
-            Color of flow line edges.
-        flow_edge_lw
-            Line width of flow edges.
-        bar_edge_color
-            Color of bar edges.
-        bar_edge_lw
-            Line width of bar edges.
-        label_fontsize
-            Font size for category labels.
-        label_offset
-            Offset of labels from bars.
-        show_counts
-            Whether to show cell counts on bars.
-        count_fontsize
-            Font size for count labels.
-
-        Returns
-        -------
-        :class:`~scanpy.pl.SankeyPlot`
-
-        """
         if bar_width is not _empty:
             self.bar_width = bar_width
         if gap_ratio is not _empty:
@@ -338,22 +222,6 @@ class SankeyPlot:
         right_colors: Mapping[str, ColorLike] | None = None,
         cmap: str | Colormap | None = None,
     ) -> Self:
-        """Set colors for categories.
-
-        Parameters
-        ----------
-        left_colors
-            Dictionary mapping left categories to colors.
-        right_colors
-            Dictionary mapping right categories to colors.
-        cmap
-            Colormap to use for generating colors.
-
-        Returns
-        -------
-        :class:`~scanpy.pl.SankeyPlot`
-
-        """
         if cmap is not None:
             self.cmap = cmap
 
@@ -484,69 +352,6 @@ def sankeyplot(
     return_fig: bool = False,
     **kwargs,
 ) -> SankeyPlot | dict | None:
-    """Make a Sankey plot showing cell transitions between two categorical variables.
-
-    The Sankey plot visualizes the flow of cells between categories in two columns
-    of `adata.obs`. The width of the flows is proportional to the number of cells
-    transitioning between categories.
-
-    Parameters
-    ----------
-    adata
-        Annotated data matrix.
-    left_col
-        Column name in `adata.obs` for the left side of the Sankey plot.
-    right_col
-        Column name in `adata.obs` for the right side of the Sankey plot.
-    title
-        Title for the plot.
-    figsize
-        Figure size as (width, height). Default is (12, 8).
-    ax
-        Matplotlib axes object to plot on.
-    left_colors
-        Dictionary mapping left categories to colors.
-    right_colors
-        Dictionary mapping right categories to colors.
-    cmap
-        Colormap to use for generating colors if not provided.
-    **kwargs
-        Styling parameters, all forwarded to :class:`SankeyPlot` (``title``,
-        ``figsize``, ``ax``, ``left_colors``, ``right_colors``, ``cmap``,
-        ``bar_width``, ``gap_ratio``, ``flow_alpha``, ``bar_alpha``,
-        ``show_flow_edge``, ``flow_edge_color``, ``flow_edge_lw``,
-        ``bar_edge_color``, ``bar_edge_lw``, ``label_fontsize``,
-        ``label_offset``, ``show_counts``, ``count_fontsize``, ``sort_left``,
-        ``sort_right``, ``left_order``, ``right_order``, ``min_flow_size``).
-    show
-        Whether to show the plot.
-    save
-        If True or a string, save the figure.
-    return_fig
-        If True, returns the SankeyPlot object.
-
-    Returns
-    -------
-    If `return_fig` is True, returns a :class:`~scanpy.pl.SankeyPlot` object,
-    else if `show` is False, return axes dict.
-
-    Examples
-    --------
-    >>> import scanpy as sc
-    >>> adata = sc.datasets.pbmc68k_reduced()
-    >>> sc.pl.sankeyplot(adata, 'bulk_labels', 'phase')
-
-    With custom styling
-
-    >>> sc.pl.sankeyplot(adata, 'bulk_labels', 'phase',
-    ...     flow_alpha=0.5, show_flow_edge=True, show_counts=True)
-
-    Sort categories by size
-
-    >>> sc.pl.sankeyplot(adata, 'bulk_labels', 'phase',
-    ...     sort_left='size', sort_right='size')
-
-    """
     sp = SankeyPlot(
         adata,
         left_col,
