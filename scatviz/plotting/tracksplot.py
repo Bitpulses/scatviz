@@ -32,26 +32,6 @@ def tracksplot(
     return_fig: bool = False,
     **kwargs
 ) -> Optional[plt.Figure]:
-    """
-    Create tracks plot for gene expression.
-    
-    Shows gene expression as filled area plots for each group.
-    
-    Parameters:
-        adata: AnnData object
-        var_names: Gene name(s) to plot
-        groupby: Key in adata.obs to group cells by
-        layer: Layer in adata.layers to use
-        use_raw: Whether to use adata.raw
-        standard_scale: Standardize expression ('var', 'group')
-        show: Whether to show plot
-        save: Filename to save plot
-        return_fig: Whether to return figure
-        **kwargs: Additional arguments
-        
-    Returns:
-        Figure if return_fig=True, else None
-    """
     validate_anndata(adata)
     
     # Normalize var_names
