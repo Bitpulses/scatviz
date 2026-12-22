@@ -1,4 +1,4 @@
-# ScatViz (Under Development!)
+# ScVizTK (Single-Cell Visualization Toolkit) [Under Development!]
 
 **A comprehensive Python toolkit for single-cell RNA sequencing data analysis and visualization.**
 
@@ -9,7 +9,7 @@
 
 ## Overview
 
-ScatViz is a powerful and flexible Python package designed for analyzing and visualizing single-cell RNA sequencing (scRNA-seq) data. Built on top of [AnnData](https://anndata.readthedocs.io/) and compatible with [Scanpy](https://scanpy.readthedocs.io/), ScatViz provides:
+ScVizTK is a powerful and flexible Python package designed for analyzing and visualizing single-cell RNA sequencing (scRNA-seq) data. Built on top of [AnnData](https://anndata.readthedocs.io/) and compatible with [Scanpy](https://scanpy.readthedocs.io/), ScatViz provides:
 
 - **Publication-quality figures** with enhanced aesthetics and customization
 - **Seamless integration** with existing scRNA-seq workflows
