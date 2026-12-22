@@ -205,57 +205,6 @@ def cell_density_plot(
     ax: Optional[Axes] = None,
     **kwargs
 ) -> Optional[plt.Figure]:
-    """
-    Plot cell density on embedding coordinates.
-
-    Uses uniform weights to visualize the density of cells in
-    the reduced dimensional space.
-
-    Parameters:
-        adata: AnnData object
-        basis: Embedding to use ('umap', 'pca', 'tsne')
-        bandwidth: Bandwidth for kernel density estimation
-        kernel: Kernel type for KDE ('gaussian', 'tophat', 'epanechnikov', etc.)
-        algorithm: Algorithm for KDE ('kd_tree', 'ball_tree', 'brute')
-        normalize: Whether to normalize density to 0-1 range
-        cmap: Colormap for density visualization
-        title: Plot title (default: "Cell Density")
-        figsize: Figure size (width, height)
-        mini_axis: Use minimal axis style (only left/bottom spines with arrows)
-        show_arrow: Show arrows on axis (only if mini_axis=True)
-        axis_label_fontsize: Font size for axis labels
-        spines_line_width: Line width for axis lines
-        spine_total_pt: Total axis length in points
-        cross_ratio: Position of cross point as fraction of total length
-        frameon: Whether to show frame around the plot
-        colorbar_label: Label for the colorbar (default: "Normalized Density")
-        splitby: Column in adata.obs to split the data by (e.g., 'group').
-                 If provided, plots separate density for each unique value in the column.
-        ncol: Number of columns in the subplot grid when splitby is used
-        save: Path to save figure
-        show: Whether to display figure
-        return_fig: Whether to return figure object
-        ax: Existing matplotlib axes to plot on (only for single plot without splitby)
-        **kwargs: Additional arguments passed to sc.pl.embedding
-
-    Returns:
-        Figure if return_fig=True, else None
-
-    Examples:
-        >>> # Basic cell density
-        >>> cell_density_plot(adata, basis='umap')
-        >>>
-        >>> # Cell density with custom bandwidth
-        >>> cell_density_plot(adata, basis='umap', bandwidth=2.0)
-        >>>
-        >>> # Cell density on existing axes
-        >>> fig, ax = plt.subplots()
-        >>> cell_density_plot(adata, basis='umap', ax=ax)
-        >>>
-        >>> # Cell density split by group
-        >>> cell_density_plot(adata, basis='umap', splitby='group', ncol=2)
-    """
-
     # Get embedding coordinates
     embedding, obsm_key, basis_key = _get_embedding(adata, basis)
 
@@ -348,70 +297,6 @@ def gene_density_plot(
     ax: Optional[Axes] = None,
     **kwargs
 ) -> Optional[plt.Figure]:
-    """
-    Plot gene expression weighted density on embedding coordinates.
-
-    Supports single gene, multiple genes with joint density visualization.
-    When multiple genes are provided with joint=True, can display individual
-    gene densities alongside the combined density.
-
-    Parameters:
-        adata: AnnData object
-        genes: Gene name(s). Single gene or list of genes.
-        basis: Embedding to use ('umap', 'pca', 'tsne')
-        layer: Layer to take the expression values from (None uses ``adata.X``)
-        joint: Whether to compute joint density for multiple genes.
-            - If False: Plot each gene density separately (only_jointed has no effect)
-            - If True and only_jointed=False: Plot individual gene densities + joint density
-            - If True and only_jointed=True: Plot only the joint density
-        only_jointed: Only effective when joint=True. If True, only plot joint density.
-        score_method: Method to combine multiple gene expressions
-            - 'product': Product of expression values
-            - 'geometric_mean': Geometric mean
-            - 'sum': Sum of expression values
-        bandwidth: Bandwidth for kernel density estimation
-        kernel: Kernel type for KDE ('gaussian', 'tophat', 'epanechnikov', etc.)
-        algorithm: Algorithm for KDE ('kd_tree', 'ball_tree', 'brute')
-        normalize: Whether to normalize density to 0-1 range
-        cmap: Colormap for density visualization
-        title: Plot title (auto-generated if None)
-        figsize: Figure size for single plot (width, height)
-        ncol: Number of columns when plotting multiple subplots
-        mini_axis: Use minimal axis style (only left/bottom spines with arrows)
-        show_arrow: Show arrows on axis (only if mini_axis=True)
-        axis_label_fontsize: Font size for axis labels
-        spines_line_width: Line width for axis lines
-        spine_total_pt: Total axis length in points
-        cross_ratio: Position of cross point as fraction of total length
-        frameon: Whether to show frame around the plot
-        save: Path to save figure
-        show: Whether to display figure
-        return_fig: Whether to return figure object
-        ax: Existing matplotlib axes to plot on (only for single plot without joint)
-        **kwargs: Additional arguments passed to sc.pl.embedding
-
-    Returns:
-        Figure if return_fig=True, else None
-
-    Examples:
-        >>> # Single gene density
-        >>> gene_density_plot(adata, genes='Gcg', basis='umap')
-        >>>
-        >>> # Multiple genes, no joint
-        >>> gene_density_plot(adata, genes=['Gcg', 'Ins1', 'Mki67'], basis='umap', joint=False)
-        >>>
-        >>> # Multiple genes with joint density (individual + combined)
-        >>> gene_density_plot(adata, genes=['Gcg', 'Ins1', 'Mki67'], basis='umap',
-        >>>                  joint=True, only_jointed=False)
-        >>>
-        >>> # Multiple genes, only joint density
-        >>> gene_density_plot(adata, genes=['Gcg', 'Ins1', 'Mki67'], basis='umap',
-        >>>                  joint=True, only_jointed=True)
-        >>>
-        >>> # Co-expression density (product)
-        >>> gene_density_plot(adata, genes=['Gcg', 'Cldn3'], basis='umap',
-        >>>                  joint=True, only_jointed=True, score_method='product')
-    """
 
     # Get embedding coordinates
     embedding, obsm_key, basis_key = _get_embedding(adata, basis)
