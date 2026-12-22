@@ -1,304 +1,143 @@
-"""
-Common utility functions
+"""Common utility functions.
 
-This module provides common utility functions for data I/O, manipulation,
-and preprocessing.
+Provides common utility functions for data I/O, manipulation,
+and preprocessing on ``AnnData`` objects.
 """
+
+from __future__ import annotations
 
 from pathlib import Path
-from typing import Optional, Union, List
+from typing import Any
 
 import numpy as np
-from anndata import AnnData
-from scipy.sparse import issparse
 import scanpy as sc
+from anndata import AnnData
+from scipy.sparse import diags, issparse
 
 
 def read_10x_mtx(
-    path: Union[str, Path],
-    var_names: str = 'gene_symbols',
+    path: str | Path,
+    var_names: str = "gene_symbols",
     cache: bool = True,
-    **kwargs
+    **kwargs: Any,
 ) -> AnnData:
-    """
-    Read 10x Genomics mtx format data.
-    
-    Parameters:
-        path: Path to directory containing mtx files
-        var_names: Use 'gene_symbols' or 'gene_ids' as var names
-        cache: Whether to cache results
-        **kwargs: Additional arguments for scanpy.read_10x_mtx
-        
-    Returns:
-        AnnData object
-        
-    Examples:
-        >>> import scatviz as pys
-        >>> adata = pys.utils.read_10x_mtx('path/to/10x/data/')
-    """
     return sc.read_10x_mtx(path, var_names=var_names, cache=cache, **kwargs)
 
 
 def read_h5ad(
-    filename: Union[str, Path],
-    backed: Optional[str] = None
+    filename: str | Path,
+    backed: str | bool | None = None,
 ) -> AnnData:
-    """
-    Read h5ad format AnnData file.
-    
-    Parameters:
-        filename: Path to h5ad file
-        backed: If 'r', load in backed mode
-        
-    Returns:
-        AnnData object
-        
-    Examples:
-        >>> import scatviz as pys
-        >>> adata = pys.utils.read_h5ad('data.h5ad')
-    """
     return sc.read_h5ad(filename, backed=backed)
 
 
 def write_h5ad(
     adata: AnnData,
-    filename: Union[str, Path],
-    compression: Optional[str] = None
+    filename: str | Path,
+    compression: str | None = None,
 ) -> None:
-    """
-    Write AnnData to h5ad file.
-    
-    Parameters:
-        adata: AnnData object to save
-        filename: Output filename
-        compression: Compression method ('gzip', 'lzf')
-        
-    Examples:
-        >>> import scatviz as pys
-        >>> pys.utils.write_h5ad(adata, 'output.h5ad')
-    """
     adata.write_h5ad(filename, compression=compression)
 
 
 def merge_adata(
-    adatas: List[AnnData],
-    join: str = 'inner',
-    batch_key: str = 'batch',
-    batch_categories: Optional[List[str]] = None,
-    index_unique: str = '-'
+    adatas: list[AnnData],
+    join: str = "inner",
+    batch_key: str = "batch",
+    batch_categories: list[str] | None = None,
+    index_unique: str = "-",
 ) -> AnnData:
-    """
-    Merge multiple AnnData objects.
-    
-    Parameters:
-        adatas: List of AnnData objects to merge
-        join: How to join variables ('inner', 'outer')
-        batch_key: Key to add batch information in obs
-        batch_categories: Categories for batch labels
-        index_unique: Separator for making obs_names unique
-        
-    Returns:
-        Merged AnnData object
-        
-    Examples:
-        >>> import scatviz as pys
-        >>> merged = pys.utils.merge_adata([adata1, adata2])
-    """
+    if not adatas:
+        raise ValueError("`adatas` must not be empty.")
     return sc.concat(
         adatas,
         join=join,
         label=batch_key,
         keys=batch_categories,
-        index_unique=index_unique
+        index_unique=index_unique,
     )
 
 
 def subsample_adata(
     adata: AnnData,
-    n_obs: Optional[int] = None,
-    fraction: Optional[float] = None,
+    n_obs: int | None = None,
+    fraction: float | None = None,
     random_state: int = 0,
-    copy: bool = False
-) -> Optional[AnnData]:
-    """
-    Subsample AnnData object.
-    
-    Parameters:
-        adata: AnnData object
-        n_obs: Number of observations to keep
-        fraction: Fraction of observations to keep (0-1)
-        random_state: Random seed
-        copy: Whether to return a copy
-        
-    Returns:
-        Subsampled AnnData if copy=True, else None
-        
-    Examples:
-        >>> import scatviz as pys
-        >>> # Subsample to 1000 cells
-        >>> pys.utils.subsample_adata(adata, n_obs=1000)
-    """
-    if copy:
-        adata = adata.copy()
-    
+    copy: bool = False,
+) -> AnnData | None:
+    if n_obs is not None and fraction is not None:
+        raise ValueError("Specify either `n_obs` or `fraction`, not both.")
+
     if n_obs is not None:
-        n_obs = min(n_obs, adata.n_obs)
+        if n_obs < 0:
+            raise ValueError(f"`n_obs` must be >= 0, got {n_obs}.")
+        target_n = min(n_obs, adata.n_obs)
     elif fraction is not None:
-        n_obs = int(adata.n_obs * fraction)
+        if not (0.0 <= fraction <= 1.0):
+            raise ValueError(f"`fraction` must be between 0.0 and 1.0, got {fraction}.")
+        target_n = int(adata.n_obs * fraction)
     else:
-        raise ValueError("Must specify either n_obs or fraction")
-    
-    np.random.seed(random_state)
-    indices = np.random.choice(adata.n_obs, n_obs, replace=False)
-    adata._inplace_subset_obs(indices)
-    
-    if copy:
-        return adata
-    return None
+        raise ValueError("Must specify either `n_obs` or `fraction`.")
+
+    target_adata = adata.copy() if copy else adata
+    rng = np.random.default_rng(random_state)
+    indices = np.sort(rng.choice(target_adata.n_obs, size=target_n, replace=False))
+    target_adata._inplace_subset_obs(indices)
+    return target_adata if copy else None
+
+from typing import Any
+
+import scanpy as sc
+from anndata import AnnData
 
 
-def get_genes_in_region(
+def log_normalization(
     adata: AnnData,
-    chromosome: str,
-    start: int,
-    end: int,
-    gene_id_col: str = 'gene_ids'
-) -> List[str]:
-    """
-    Get genes in a genomic region.
-    
-    Requires gene annotation in adata.var.
-    
-    Parameters:
-        adata: AnnData object with gene annotation
-        chromosome: Chromosome name
-        start: Start position
-        end: End position
-        gene_id_col: Unused; kept for backward compatibility (gene names are
-            taken from ``adata.var_names``)
+    target_sum: float | None = 1e4,
+    base: float | None = None,
+    layer: str | None = None,
+    inplace: bool = True,
+) -> Any:
+    """Normalize counts per cell and apply log1p transformation via Scanpy.
 
-    Raises:
-        ValueError: If ``adata.var`` has no chromosome / start / end annotation
-            columns (recognized names: chromosome, chr, chr_name, Chromosome,
-            start, gene_start, Start, end, gene_stop, gene_end, End)
-
-    Returns:
-        List of gene names in the region
+    Parameters
+    ----------
+    adata
+        Annotated data matrix.
+    target_sum
+        Target library size per cell before log1p. Pass ``None`` to skip
+        library-size normalization and only apply ``log1p``.
+    base
+        Optional logarithm base. When ``None``, natural log is used.
+    layer
+        Layer name in ``adata.layers`` to process instead of ``adata.X``.
+    inplace
+        If ``True``, update ``adata.X`` or ``adata.layers[layer]`` in place
+        and return ``None``; otherwise return the transformed matrix.
     """
-    # The annotation columns can be named in several ways; find what is available
-    column_candidates = {
-        'chromosome': ('chromosome', 'chr', 'chr_name', 'Chromosome'),
-        'start': ('start', 'gene_start', 'Start'),
-        'end': ('end', 'gene_stop', 'gene_end', 'End'),
-    }
-    columns = {}
-    for key, candidates in column_candidates.items():
-        columns[key] = next((c for c in candidates if c in adata.var.columns), None)
-    missing = [k for k, v in columns.items() if v is None]
-    if missing:
-        raise ValueError(
-            f"Gene annotation for {missing} not found in adata.var. Expected columns such as "
-            f"'chromosome', 'start', 'end'; available columns: {adata.var.columns.tolist()}"
+    if base is not None and (base <= 0 or base == 1):
+        raise ValueError(f"`base` must be positive and not equal to 1, got {base}.")
+    if target_sum is not None and target_sum <= 0:
+        raise ValueError(f"`target_sum` must be positive, got {target_sum}.")
+    if layer is not None and layer not in adata.layers:
+        raise KeyError(f"`layer` {layer!r} not found in `adata.layers`.")
+
+    work_adata = adata if inplace else adata.copy()
+
+    if target_sum is not None:
+        sc.pp.normalize_total(
+            work_adata,
+            target_sum=target_sum,
+            layer=layer,
+            inplace=True,
         )
 
-    var = adata.var
-    on_chrom = var[columns['chromosome']].astype(str) == str(chromosome)
-    overlaps = (var[columns['start']] <= end) & (var[columns['end']] >= start)
-    return var.index[on_chrom & overlaps].tolist()
+    sc.pp.log1p(
+        work_adata,
+        base=base,
+        layer=layer,
+        copy=False,
+    )
 
-
-def normalize_counts(
-    adata: AnnData,
-    target_sum: float = 1e4,
-    layer: Optional[str] = None,
-    inplace: bool = True
-) -> Optional[np.ndarray]:
-    """
-    Normalize counts per cell.
-    
-    Parameters:
-        adata: AnnData object
-        target_sum: Target sum per cell
-        layer: Layer to normalize
-        inplace: Whether to modify adata inplace
-        
-    Returns:
-        Normalized matrix if inplace=False
-        
-    Examples:
-        >>> import scatviz as pys
-        >>> pys.utils.normalize_counts(adata, target_sum=1e4)
-    """
-    if layer is None:
-        X = adata.X
-    else:
-        X = adata.layers[layer]
-    
-    if issparse(X):
-        counts = np.array(X.sum(axis=1)).flatten()
-    else:
-        counts = X.sum(axis=1)
-    
-    # Avoid division by zero
-    counts[counts == 0] = 1
-    
-    # Normalize
-    scaling = target_sum / counts
-    
-    if issparse(X):
-        from scipy.sparse import diags
-        X_norm = diags(scaling).dot(X)
-    else:
-        X_norm = X * scaling[:, np.newaxis]
-    
     if inplace:
-        if layer is None:
-            adata.X = X_norm
-        else:
-            adata.layers[layer] = X_norm
         return None
-    else:
-        return X_norm
-
-
-def log_transform(
-    adata: AnnData,
-    base: Optional[float] = None,
-    layer: Optional[str] = None,
-    inplace: bool = True
-) -> Optional[np.ndarray]:
-    """
-    Log transform the data.
-    
-    Parameters:
-        adata: AnnData object
-        base: Log base (None for natural log)
-        layer: Layer to transform
-        inplace: Whether to modify adata inplace
-        
-    Returns:
-        Transformed matrix if inplace=False
-        
-    Examples:
-        >>> import scatviz as pys
-        >>> pys.utils.log_transform(adata, base=2)
-    """
-    if layer is None:
-        X = adata.X
-    else:
-        X = adata.layers[layer]
-    
-    # Log transform
-    if base is not None:
-        X_log = np.log1p(X) / np.log(base)
-    else:
-        X_log = np.log1p(X)
-    
-    if inplace:
-        if layer is None:
-            adata.X = X_log
-        else:
-            adata.layers[layer] = X_log
-        return None
-    else:
-        return X_log
+    return work_adata.X if layer is None else work_adata.layers[layer]
