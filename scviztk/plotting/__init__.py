@@ -12,7 +12,6 @@ Main plotting functions:
     - dotplot: Create dot plots showing expression and percentage
     - stacked_violin: Create stacked violin plots
     - matrixplot: Create matrix plots
-    - tracksplot: Create tracks plots
     - sankeyplot: Create Sankey plots for cell transitions
     - deg_diffpct_plot: Create differential percentage marker plots
     - volcanoplot / group_volcano_plot: Create volcano plots
@@ -37,9 +36,7 @@ from .dotplot import DotPlot, dotplot
 from .embedding_density import cell_density_plot, gene_density_plot
 from .heatmap import heatmap
 from .matrixplot import matrixplot
-from .sankeyplot import SankeyPlot, sankeyplot
 from .stacked_violin import stacked_violin
-from .tracksplot import tracksplot
 from .violin import violin
 from .volcanoplot import (
     GroupVolcanoPlot,
@@ -62,7 +59,6 @@ __all__ = [
     "dotplot",
     "DotPlot",
     "matrixplot",
-    "tracksplot",
     "volcanoplot",
     "VolcanoPlot",
     "group_volcano_plot",
@@ -70,8 +66,6 @@ __all__ = [
     "cell_composition_plot",
     "barplot",
     "stacked_barplot",
-    "sankeyplot",
-    "SankeyPlot",
     "deg_diffpct_plot",
     "DegDiffPctPlot",
     "annotation_heatmap",
