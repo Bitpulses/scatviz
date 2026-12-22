@@ -13,36 +13,6 @@ if TYPE_CHECKING:
 
 
 class BaseVolcanoPlot(ABC):
-    """Base class for volcano plot visualizations.
-
-    This abstract base class provides common functionality for volcano plot variants,
-    including data validation, styling, and annotation configuration.
-
-    Parameters
-    ----------
-    df
-        DataFrame containing DEG results.
-    gene_col
-        Column name for gene names. Default is 'names'.
-    lfc_col
-        Column name for log2 fold change. Default is 'logfoldchanges'.
-    figsize
-        Figure size as (width, height). Default is (6, 5).
-    dot_size
-        Size of scatter dots. Default is 25.
-    dot_edgecolor
-        Edge color of dots. Default is 'black'.
-    dot_alpha
-        Alpha transparency of dots. Default is 0.8.
-    n_top
-        Number of top genes to annotate. Default is 20.
-    annotate_fontsize
-        Font size for gene annotations. Default is 8.
-    label_fontsize
-        Font size for axis labels. Default is 10.
-
-    """
-
     DEFAULT_GENE_COL = "names"
     DEFAULT_LFC_COL = "logfoldchanges"
     DEFAULT_FIGSIZE = (6, 5)
@@ -149,20 +119,6 @@ class BaseVolcanoPlot(ABC):
         n_top: int | None = None,
         fontsize: int | None = None,
     ) -> Self:
-        """Configure gene annotation parameters.
-
-        Parameters
-        ----------
-        n_top
-            Number of top genes to annotate.
-        fontsize
-            Font size for gene annotations.
-
-        Returns
-        -------
-        :class:`~scatviz.plotting.BaseVolcanoPlot`
-
-        """
         if n_top is not None:
             self.n_top = n_top
         if fontsize is not None:
@@ -171,13 +127,6 @@ class BaseVolcanoPlot(ABC):
         return self
 
     def get_data(self) -> pd.DataFrame:
-        """Get the processed data frame.
-
-        Returns
-        -------
-        DataFrame with processed columns.
-
-        """
         return self._df_raw.copy() if self._df_raw is not None else self.df.copy()
 
     #: keyword arguments for adjustText.adjust_text; entries set to None by a caller are dropped
@@ -188,16 +137,6 @@ class BaseVolcanoPlot(ABC):
     }
 
     def _adjust_texts(self, texts: list, **kwds):
-        """Adjust text positions to avoid overlap (no-op when adjustText is not installed).
-
-        Parameters
-        ----------
-        texts
-            List of text objects to adjust.
-        **kwds
-            Overrides for :attr:`ADJUST_TEXT_KWDS` (pass None to drop an entry).
-
-        """
         if len(texts) > 0:
             try:
                 from adjustText import adjust_text
@@ -221,68 +160,6 @@ def _finish_plot(plot: BaseVolcanoPlot, show: bool, save: str | bool | None, def
 
 
 class VolcanoPlot(BaseVolcanoPlot):
-    """Volcano plot for visualizing differential expression results.
-
-    This plot shows the relationship between log2 fold change and adjusted p-value,
-    highlighting significantly up-regulated and down-regulated genes.
-
-    Parameters
-    ----------
-    df
-        DataFrame containing DEG results. Must have columns for gene names,
-        log2 fold change, and adjusted p-values.
-    gene_col
-        Column name for gene names. Default is 'names'.
-    lfc_col
-        Column name for log2 fold change. Default is 'logfoldchanges'.
-    padj_col
-        Column name for adjusted p-values. Default is 'pvals_adj'.
-    comparison_pair
-        Comparison pair name for title. Default is 'Group vs Reference'.
-    padj_cutoff
-        Adjusted p-value cutoff for significance. Default is 0.05.
-    lfc_cutoff
-        Log2 fold change cutoff for significance. Default is 1.
-    figsize
-        Figure size as (width, height). Default is (6, 5).
-    up_color
-        Color for up-regulated genes. Default is 'firebrick'.
-    dn_color
-        Color for down-regulated genes. Default is 'steelblue'.
-    ns_color
-        Color for non-significant genes. Default is 'grey'.
-    dot_size
-        Size of scatter dots. Default is 25.
-    dot_edgecolor
-        Edge color of dots. Default is 'black'.
-    dot_alpha
-        Alpha transparency of dots. Default is 0.8.
-    n_top
-        Number of top genes to annotate per direction. Default is 20.
-    min_y
-        Minimum -log10(padj) for annotation. Default is 2.
-    label_fontsize
-        Font size for axis labels. Default is 10.
-    title_fontsize
-        Font size for title. Default is 12.
-    annotate_fontsize
-        Font size for gene annotations. Default is 8.
-    show_legend
-        Whether to show legend. Default is True.
-    show_cutoff_lines
-        Whether to show cutoff lines. Default is True.
-
-    Examples
-    --------
-    >>> import scanpy as sc
-    >>> adata = sc.read("data.h5ad")
-    >>> sc.tl.rank_genes_groups(adata, "clusters", method="wilcoxon")
-    >>> df = sc.get.rank_genes_groups_df(adata, group='CD14+ Monocyte')
-    >>> VolcanoPlot(df, lfc_col='logfoldchanges', padj_col='pvals_adj').make_figure()
-    >>> plt.show()
-
-    """
-
     DEFAULT_PADJ_COL = "pvals_adj"
     DEFAULT_COMPARISON_PAIR = "Group vs Reference"
     DEFAULT_PADJ_CUTOFF = 0.05
@@ -378,30 +255,6 @@ class VolcanoPlot(BaseVolcanoPlot):
         dot_alpha: float | None = None,
         show_cutoff_lines: bool | None = None,
     ) -> Self:
-        """Modify plot visual parameters.
-
-        Parameters
-        ----------
-        up_color
-            Color for up-regulated genes.
-        dn_color
-            Color for down-regulated genes.
-        ns_color
-            Color for non-significant genes.
-        dot_size
-            Size of scatter dots.
-        dot_edgecolor
-            Edge color of dots.
-        dot_alpha
-            Alpha transparency of dots.
-        show_cutoff_lines
-            Whether to show cutoff lines.
-
-        Returns
-        -------
-        :class:`~scatviz.plotting.VolcanoPlot`
-
-        """
         super().style(
             dot_size=dot_size,
             dot_edgecolor=dot_edgecolor,
@@ -425,22 +278,6 @@ class VolcanoPlot(BaseVolcanoPlot):
         min_y: float | None = None,
         fontsize: int | None = None,
     ) -> Self:
-        """Configure gene annotation parameters.
-
-        Parameters
-        ----------
-        n_top
-            Number of top genes to annotate per direction.
-        min_y
-            Minimum -log10(padj) for annotation.
-        fontsize
-            Font size for gene annotations.
-
-        Returns
-        -------
-        :class:`~scatviz.plotting.VolcanoPlot`
-
-        """
         super().annotate(n_top=n_top, fontsize=fontsize)
         if min_y is not None:
             self.min_y = min_y
@@ -453,20 +290,6 @@ class VolcanoPlot(BaseVolcanoPlot):
         padj_cutoff: float | None = None,
         lfc_cutoff: float | None = None,
     ) -> Self:
-        """Configure significance cutoffs.
-
-        Parameters
-        ----------
-        padj_cutoff
-            Adjusted p-value cutoff for significance.
-        lfc_cutoff
-            Log2 fold change cutoff for significance.
-
-        Returns
-        -------
-        :class:`~scatviz.plotting.VolcanoPlot`
-
-        """
         if padj_cutoff is not None:
             self.padj_cutoff = padj_cutoff
         if lfc_cutoff is not None:
@@ -570,49 +393,6 @@ def volcanoplot(
     return_fig: bool = False,
     **kwargs,
 ) -> VolcanoPlot | None:
-    """Make a volcano plot for differential expression results.
-
-    This plot shows the relationship between log2 fold change and adjusted p-value,
-    highlighting significantly up-regulated and down-regulated genes.
-
-    Parameters
-    ----------
-    df
-        DataFrame containing DEG results. Must have columns for gene names,
-        log2 fold change, and adjusted p-values.
-    **kwargs
-        Styling parameters, all forwarded to :class:`VolcanoPlot` (for example
-        ``gene_col``, ``lfc_col``, ``padj_col``, ``comparison_pair``,
-        ``padj_cutoff``, ``lfc_cutoff``, ``figsize``, ``up_color``, ``dn_color``,
-        ``ns_color``, ``dot_size``, ``n_top``, ``min_y``, ``show_legend``,
-        ``show_cutoff_lines``).
-    show
-        Whether to show the plot. Default is True.
-    save
-        If True or a string, save the figure.
-    return_fig
-        If True, returns the VolcanoPlot object.
-
-    Returns
-    -------
-    If `return_fig` is True, returns a :class:`~scatviz.plotting.VolcanoPlot` object.
-
-    Examples
-    --------
-    Using scanpy output:
-
-    >>> import scanpy as sc
-    >>> adata = sc.read("data.h5ad")
-    >>> sc.tl.rank_genes_groups(adata, "clusters", method="wilcoxon")
-    >>> df = sc.get.rank_genes_groups_df(adata, group='CD14+ Monocyte')
-    >>> volcanoplot(df, comparison_pair='CD14+ Monocyte vs Others')
-
-    Using DESeq2 output:
-
-    >>> df = pd.read_csv("deseq2_results.csv")
-    >>> volcanoplot(df, gene_col='gene', lfc_col='log2FoldChange', padj_col='padj')
-
-    """
     vp = VolcanoPlot(df, **kwargs)
 
     if return_fig:
@@ -623,68 +403,6 @@ def volcanoplot(
 
 
 class GroupVolcanoPlot(BaseVolcanoPlot):
-    """Group volcano plot for visualizing DEG results across multiple groups.
-
-    This plot shows log2 fold changes across multiple cell types/groups in a single view,
-    with jittered points, colored backgrounds, and gene annotations.
-
-    Parameters
-    ----------
-    df
-        DataFrame from sc.get.rank_genes_groups_df(adata, None).
-        Must contain columns: names, logfoldchanges, group.
-    gene_col
-        Column name for gene names. Default is 'names'.
-    lfc_col
-        Column name for log2 fold change. Default is 'logfoldchanges'.
-    group_col
-        Column name for group/cell type. Default is 'group'.
-    figsize
-        Figure size as (width, height). Default is (12, 6).
-    dot_size
-        Size of scatter dots. Default is 12.
-    dot_edgecolor
-        Edge color of dots. Default is 'black'.
-    dot_edgelw
-        Line width of dot edges. Default is 0.5.
-    dot_alpha
-        Alpha transparency of dots. Default is 0.75.
-    jitter_width
-        Width of jitter for x-axis. Default is 0.45.
-    jitter_seed
-        Random seed for reproducible jitter. Default is 42.
-    lfc_noise_std
-        Standard deviation of noise added to logfoldchanges. Default is 0.2.
-    n_top
-        Number of top/bottom genes to annotate per group. Default is 10.
-    annotate_fontsize
-        Font size for gene annotations. Default is 8.
-    label_fontsize
-        Font size for axis labels. Default is 10.
-    group_label_fontsize
-        Font size for group labels at bottom. Default is 10.
-    show_background
-        Whether to show gradient background. Default is True.
-    background_alpha
-        Alpha for gradient background. Default is 0.15.
-    max_lfc
-        Maximum absolute logfoldchange to display. Points beyond this are filtered. Default is 10.
-    show_spines
-        Whether to show all spines. If False, only show left spine. Default is True.
-    palette
-        Color palette for groups. If None, uses tab10 colormap.
-
-    Examples
-    --------
-    >>> import scanpy as sc
-    >>> adata = sc.read("data.h5ad")
-    >>> sc.tl.rank_genes_groups(adata, "clusters", method="wilcoxon")
-    >>> df = sc.get.rank_genes_groups_df(adata, None)
-    >>> GroupVolcanoPlot(df).make_figure()
-    >>> plt.show()
-
-    """
-
     DEFAULT_GROUP_COL = "group"
     DEFAULT_DOT_EDGELW = 0.5
     DEFAULT_JITTER_WIDTH = 0.45
@@ -798,30 +516,6 @@ class GroupVolcanoPlot(BaseVolcanoPlot):
         background_alpha: float | None = None,
         show_spines: bool | None = None,
     ) -> Self:
-        """Modify plot visual parameters.
-
-        Parameters
-        ----------
-        dot_size
-            Size of scatter dots.
-        dot_edgecolor
-            Edge color of dots.
-        dot_edgelw
-            Line width of dot edges.
-        dot_alpha
-            Alpha transparency of dots.
-        show_background
-            Whether to show gradient background.
-        background_alpha
-            Alpha for gradient background.
-        show_spines
-            Whether to show all spines. If False, only show left spine.
-
-        Returns
-        -------
-        :class:`~scatviz.plotting.GroupVolcanoPlot`
-
-        """
         super().style(
             dot_size=dot_size,
             dot_edgecolor=dot_edgecolor,
@@ -973,42 +667,6 @@ def group_volcano_plot(
     return_fig: bool = False,
     **kwargs,
 ) -> GroupVolcanoPlot | None:
-    """Make a group volcano plot for DEG results across multiple groups.
-
-    This plot shows log2 fold changes across multiple cell types/groups in a single view,
-    with jittered points, colored backgrounds, and gene annotations.
-
-    Parameters
-    ----------
-    df
-        DataFrame from sc.get.rank_genes_groups_df(adata, None).
-        Must contain columns: names, logfoldchanges, group.
-    **kwargs
-        Styling parameters, all forwarded to :class:`GroupVolcanoPlot` (for
-        example ``gene_col``, ``lfc_col``, ``group_col``, ``figsize``,
-        ``dot_size``, ``jitter_width``, ``jitter_seed``, ``lfc_noise_std``,
-        ``n_top``, ``show_background``, ``max_lfc``, ``show_spines``,
-        ``palette``).
-    show
-        Whether to show the plot. Default is True.
-    save
-        If True or a string, save the figure.
-    return_fig
-        If True, returns the GroupVolcanoPlot object.
-
-    Returns
-    -------
-    If `return_fig` is True, returns a :class:`~scatviz.plotting.GroupVolcanoPlot` object.
-
-    Examples
-    --------
-    >>> import scanpy as sc
-    >>> adata = sc.read("data.h5ad")
-    >>> sc.tl.rank_genes_groups(adata, "clusters", method="wilcoxon")
-    >>> df = sc.get.rank_genes_groups_df(adata, None)
-    >>> group_volcano_plot(df)
-
-    """
     gvp = GroupVolcanoPlot(df, **kwargs)
 
     if return_fig:
