@@ -1,5 +1,5 @@
 """
-Global config for scatviz
+Global config for scviztk
 
 This module provides configurable config for controlling default behaviors
 across the package, such as plot aesthetics, data handling, and output formats.
@@ -12,7 +12,7 @@ from typing import Any, Dict, Optional
 @dataclass
 class Config:
     """
-    Global config for scatviz package.
+    Global config for scviztk package.
     
     Attributes:
         figure_dpi: Default DPI for saved figures
@@ -85,7 +85,7 @@ class Config:
             **kwargs: Setting names and their new values
             
         Examples:
-            >>> import scatviz as scv
+            >>> import scviztk as scv
             >>> scv.config.set(figure_dpi=300, fontsize=12)
         """
         for key, value in kwargs.items():
@@ -115,7 +115,7 @@ class Config:
     
     def __repr__(self) -> str:
         """Return a string representation of current config."""
-        lines = ["scatviz config:"]
+        lines = ["scviztk config:"]
         for key, value in self.__dict__.items():
             if not key.startswith('_'):
                 lines.append(f"  {key}: {value}")

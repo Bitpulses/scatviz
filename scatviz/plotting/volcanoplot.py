@@ -101,7 +101,7 @@ class BaseVolcanoPlot(ABC):
 
         Returns
         -------
-        :class:`~scatviz.plotting.BaseVolcanoPlot`
+        :class:`~scviztk.plotting.BaseVolcanoPlot`
 
         """
         if dot_size is not None:

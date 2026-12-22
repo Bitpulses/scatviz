@@ -1,11 +1,11 @@
 """
-Basic usage example for scatviz
+Basic usage example for scviztk
 
-This example demonstrates the basic functionality of scatviz
+This example demonstrates the basic functionality of scviztk
 for single-cell RNA-seq data analysis and visualization.
 """
 
-import scatviz as pys
+import scviztk as pys
 import scanpy as sc
 
 # Load example data
@@ -36,7 +36,7 @@ sc.tl.umap(adata)
 print("Clustering...")
 sc.tl.leiden(adata, resolution=0.5)
 
-# Visualization with scatviz
+# Visualization with scviztk
 print("Creating visualizations...")
 
 # 1. UMAP plot colored by cluster

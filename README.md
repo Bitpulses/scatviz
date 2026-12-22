@@ -9,13 +9,13 @@
 
 ## Overview
 
-ScVizTK is a powerful and flexible Python package designed for analyzing and visualizing single-cell RNA sequencing (scRNA-seq) data. Built on top of [AnnData](https://anndata.readthedocs.io/) and compatible with [Scanpy](https://scanpy.readthedocs.io/), ScatViz provides:
+ScVizTK is a powerful and flexible Python package designed for analyzing and visualizing single-cell RNA sequencing (scRNA-seq) data. Built on top of [AnnData](https://anndata.readthedocs.io/) and compatible with [Scanpy](https://scanpy.readthedocs.io/), scviztk provides:
 
 - **Publication-quality figures** with enhanced aesthetics and customization
 - **Seamless integration** with existing scRNA-seq workflows
 - **Consistent API** following Scanpy conventions for easy adoption
 
-Whether you're exploring cell clusters, analyzing differential expression, or creating figures for publication, ScatViz offers intuitive and aesthetically pleasing solutions.
+Whether you're exploring cell clusters, analyzing differential expression, or creating figures for publication, scviztk offers intuitive and aesthetically pleasing solutions.
 
 ---
 
@@ -55,14 +55,14 @@ Whether you're exploring cell clusters, analyzing differential expression, or cr
 ### From Source
 
 ```bash
-git clone https://github.com/Bitpulses/scatviz.git
-cd scatviz
+git clone https://github.com/Bitpulses/scviztk.git
+cd scviztk
 pip install -e .
 ```
 
 ### Dependencies
 
-ScatViz requires the following packages (automatically installed):
+scviztk requires the following packages (automatically installed):
 
 - `anndata>=0.9.0`
 - `numpy>=1.23.0`
@@ -83,7 +83,7 @@ ScatViz requires the following packages (automatically installed):
 ## Quick Start
 
 ```python
-import scatviz as scv
+import scviztk as scv
 import scanpy as sc
 import numpy as np
 import matplotlib.pyplot as plt
@@ -102,7 +102,7 @@ sc.pp.normalize_total(adata, target_sum=1e4)
 sc.pp.log1p(adata)
 adata
 
-# Visualize with ScatViz
+# Visualize with scviztk
 scv.pl.dimplot(
         adata,
         figsize=(4, 3),
@@ -123,7 +123,7 @@ plt.show()
 
 ## Module Overview
 
-ScatViz follows Scanpy's API convention with four main modules:
+scviztk follows Scanpy's API convention with four main modules:
 
 ### Plotting Module (`scv.pl`)
 
@@ -564,7 +564,7 @@ adata = scv.datasets.simulate_data(
 Global configuration for consistent styling across all plots.
 
 ```python
-import scatviz as scv
+import scviztk as scv
 
 # View current settings
 print(scv.config)
@@ -605,7 +605,7 @@ scv.config.reset()
 
 ## Visualization Gallery
 
-ScatViz provides 15+ visualization types for comprehensive single-cell data exploration:
+scviztk provides 15+ visualization types for comprehensive single-cell data exploration:
 
 | Category                           | Plot Types                                           |
 | ---------------------------------- | ---------------------------------------------------- |
@@ -617,7 +617,7 @@ ScatViz provides 15+ visualization types for comprehensive single-cell data expl
 
 ---
 
-**Best Practice:** Use Scanpy for analysis, ScatViz for visualization.
+**Best Practice:** Use Scanpy for analysis, scviztk for visualization.
 
 ---
 
@@ -629,14 +629,14 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 ## Citation
 
-If you use ScatViz in your research, please cite:
+If you use scviztk in your research, please cite:
 
 ```bibtex
-@software{scatviz2026,
+@software{scviztk2026,
   author = {Bitpulses},
-  title = {ScatViz: A Python Toolkit for Single-Cell RNA-seq Visualization and Analysis.},
+  title = {scviztk: A Python Toolkit for Single-Cell RNA-seq Visualization and Analysis.},
   year = {2026},
-  url = {https://github.com/Bitpulses/scatviz},
+  url = {https://github.com/Bitpulses/scviztk},
   version = {0.1.0}
 }
 ```
@@ -645,8 +645,8 @@ If you use ScatViz in your research, please cite:
 
 ## Support
 
-- **Issues**: [GitHub Issues](https://github.com/Bitpulses/scatviz/issues)
-- **Discussions**: [GitHub Discussions](https://github.com/Bitpulses/scatviz/discussions)
+- **Issues**: [GitHub Issues](https://github.com/Bitpulses/scviztk/issues)
+- **Discussions**: [GitHub Discussions](https://github.com/Bitpulses/scviztk/discussions)
 
 ---
 

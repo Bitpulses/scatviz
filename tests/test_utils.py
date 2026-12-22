@@ -6,7 +6,7 @@ import pytest
 import numpy as np
 from anndata import AnnData
 
-import scatviz as pys
+import scviztk as pys
 
 
 @pytest.fixture

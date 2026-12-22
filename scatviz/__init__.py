@@ -1,5 +1,5 @@
 """
-scatviz - A Python toolkit for single-cell RNA sequencing data analysis and visualization
+scviztk - A Python toolkit for single-cell RNA sequencing data analysis and visualization
 
 This package provides tools for analyzing and visualizing single-cell RNA sequencing data
 using AnnData objects, with a focus on publication-quality plots and ease of use.
@@ -13,7 +13,7 @@ Main modules:
 from importlib.metadata import PackageNotFoundError, version
 
 try:
-    __version__ = version("scatviz")
+    __version__ = version("scviztk")
 except PackageNotFoundError:  # package is not installed (e.g. running from a source checkout)
     __version__ = "0.1.0"
 __author__ = "bitpulses"

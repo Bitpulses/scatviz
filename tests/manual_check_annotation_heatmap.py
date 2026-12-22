@@ -8,12 +8,12 @@ from pathlib import Path
 
 import scanpy as sc
 import pandas as pd
-import scatviz as pys
+import scviztk as pys
 import matplotlib.pyplot as plt
 warnings.filterwarnings('ignore')
 
 
-DATA_DIR = Path(__file__).resolve().parents[1] / 'scatviz' / 'datasets'
+DATA_DIR = Path(__file__).resolve().parents[1] / 'scviztk' / 'datasets'
 OUTPUT_DIR = os.path.join(os.path.dirname(__file__), 'test_outs')
 os.makedirs(OUTPUT_DIR, exist_ok=True)
 

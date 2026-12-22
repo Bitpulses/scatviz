@@ -28,14 +28,14 @@ def load_example_data() -> AnnData:
         AnnData object with the example pancreas dataset
 
     Examples:
-        >>> import scatviz as scv
+        >>> import scviztk as scv
         >>> adata = scv.datasets.load_example_data()
     """
     file_path = Path(__file__).resolve().parent / "pancreas_day15.h5ad"
     if not file_path.exists():
         raise FileNotFoundError(
             f"Example file not found: {file_path}\n"
-            "Please place pancreas_day15.h5ad in the scatviz/datasets directory."
+            "Please place pancreas_day15.h5ad in the scviztk/datasets directory."
         )
 
     import scanpy as sc
