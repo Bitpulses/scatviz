@@ -147,7 +147,7 @@ Thumbs.db
 *.jpg
 *.svg
 data/
-*.h5ad
+# *.h5ad
 *.mtx
 *.tsv
 
